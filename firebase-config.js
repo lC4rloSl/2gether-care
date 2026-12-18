@@ -8,3 +8,6 @@ export const firebaseConfig = {
   appId: "1:186215624403:web:3768fec6f281f72bcc2e26",
   measurementId: "G-PYYP4BWYK2"
 };
+
+// Enable only after creating the bucket, publishing storage.rules, and configuring CORS.
+export const photoUploadsEnabled = false;

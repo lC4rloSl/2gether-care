@@ -7,3 +7,24 @@
 /* Use the selected 2gether logo as the overview decoration. */
 .hero::after{content:"";position:absolute;right:32px;top:50%;width:260px;height:112px;transform:translateY(-50%);background:url("branding/2gether-logo.png") center / contain no-repeat;opacity:.13;pointer-events:none}
 @media(max-width:700px){.hero::after{right:-20px;top:50%;width:170px;height:90px}}
+.profile-link{width:100%;background:transparent;border:0;border-top:1px solid var(--line);text-align:left;color:inherit;cursor:pointer}.profile-link:hover{background:#f5f8fd}.profile-card{display:flex;align-items:center;gap:22px}.profile-large{width:92px;height:92px;display:grid;place-items:center;border-radius:22px;background:#e7f1fc;color:#2c619d;font:700 38px Manrope,sans-serif}.message-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#43566c!important;font-size:13px!important}.entry-actions{display:flex;gap:5px;align-items:center}#record-notes:not(.unused){text-align:left;max-height:280px;overflow:auto;padding:0 0 12px}.mobile-profile{display:none}@media(max-width:700px){.mobile-profile{display:inline-block}.top-actions{gap:4px}.top-actions .status{display:none}#nav .nav-item{min-width:0;font-size:8px}.list-row{flex-wrap:wrap}.list-row .row-main{min-width:65%}}
+[hidden]{display:none!important}
+/* Large, compact heart mark in the overview card. */
+.hero::after{background-image:url("branding/2gether-icon.png");width:160px;height:160px;right:90px;opacity:.2;mix-blend-mode:multiply}
+@media(max-width:700px){.hero::after{width:140px;height:140px;right:12px;opacity:.16}}
+.overview-mark{width:20px;height:20px;object-fit:contain;border-radius:5px}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:12px 0 20px}.photo-grid img{width:100%;height:120px;object-fit:cover;border-radius:10px}
+/* Light neutral workspace with blue and pink accents. */
+:root{--ink:#202938;--muted:#66758a;--line:#e0e4ea;--bg:#f4f5f7;--green:#2b619d}
+body{background:var(--bg);color:var(--ink)}
+.sidebar,.topbar{background:#fff;border-color:#e0e4ea}
+.topbar{background:#fff}
+.nav-item{color:#64748a}.nav-item:hover,.nav-item.active{background:#edf4fc;color:#2b619d}
+.card,.panel{background:#fff;border-color:#e1e5eb;box-shadow:0 2px 8px rgba(32,41,56,.025)}
+.hero{background:#f0f5fb}.hero .eyebrow{color:#6785a4}.hero p{color:#667b91}
+.care-note,.note-box{background:#f6f8fa;color:#607489}
+.field input,.field select,.field textarea{background:#fff;border-color:#dce2e9}
+.card .label,.list-row small,.page-heading p,.settings-block p{color:#6c7c90}
+.button-dark{background:#cf1f58;color:#fff}.button-dark:hover{background:#ba194d}
+.avatar img,.profile-large img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.profile-large{overflow:hidden}.avatar{overflow:hidden}
