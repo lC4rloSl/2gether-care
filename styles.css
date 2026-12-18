@@ -3,3 +3,7 @@
 /* 2gether brand */
 .brand{display:block;padding:0 8px 38px}.brand-logo{display:block;width:175px;max-width:100%;height:auto}.brand-caption{display:block;font-size:9px;letter-spacing:2px;color:#94a3b5;font-weight:700;margin:0 0 0 4px}.mobile-brand img{display:block;width:116px;height:auto}
 @media(max-width:700px){.brand{display:none}}
+
+/* Use the selected 2gether logo as the overview decoration. */
+.hero::after{content:"";position:absolute;right:32px;top:50%;width:260px;height:112px;transform:translateY(-50%);background:url("branding/2gether-logo.png") center / contain no-repeat;opacity:.13;pointer-events:none}
+@media(max-width:700px){.hero::after{right:-20px;top:50%;width:170px;height:90px}}
