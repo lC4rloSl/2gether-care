@@ -251,3 +251,9 @@ html[data-theme="christmas"] .messages-shell{border-color:#eadce9}html[data-them
 
 /* A soft snowy edge across the top of each Christmas card. */
 html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{background-color:#fff;background-image:radial-gradient(ellipse 42px 14px at 8% 0,#fff 97%,transparent 100%),radial-gradient(ellipse 55px 17px at 28% 0,#fff 97%,transparent 100%),radial-gradient(ellipse 48px 13px at 52% 0,#fff 97%,transparent 100%),radial-gradient(ellipse 60px 16px at 75% 0,#fff 97%,transparent 100%),radial-gradient(ellipse 38px 13px at 96% 0,#fff 97%,transparent 100%),linear-gradient(#d5eaf5,#e8f4fa);background-size:100% 20px;background-repeat:no-repeat}
+
+/* Curving, swirling paths for the foreground gust. */
+.gust-flake,.gust-trail{animation-timing-function:linear}
+.gust-trail{height:35px;border-radius:50%;border-top-width:3px}
+@keyframes gust-flake-flight{0%{opacity:0;transform:translate3d(var(--gust-start),0,0) scale(.65)}15%{opacity:.95}25%{transform:translate3d(var(--gust-quarter),var(--swirl-up),0) scale(1)}50%{transform:translate3d(var(--gust-mid),var(--swirl),0) scale(.8)}75%{transform:translate3d(var(--gust-three-quarter),var(--swirl-up),0) scale(1.15)}80%{opacity:.8}100%{opacity:0;transform:translate3d(var(--gust-end),var(--rise),0) scale(1.1)}}
+@keyframes gust-trail-flight{0%{opacity:0;transform:translate3d(var(--gust-start),0,0) rotate(-18deg)}20%{opacity:.85}25%{transform:translate3d(var(--gust-quarter),var(--swirl-up),0) rotate(12deg)}50%{transform:translate3d(var(--gust-mid),var(--swirl),0) rotate(24deg)}75%{transform:translate3d(var(--gust-three-quarter),var(--swirl-up),0) rotate(-16deg)}100%{opacity:0;transform:translate3d(var(--gust-end),0,0) rotate(8deg)}}
