@@ -323,3 +323,6 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 
 /* Keep the phone composer clear of the rounded bottom corners. */
 @media(max-width:700px){.messages-shell .chat-compose{padding:8px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}}
+
+/* Search saved medication names or enter a new one. */
+.medication-picker{position:relative}.medication-picker-input{display:flex;align-items:stretch}.medication-picker-input input{border-radius:9px 0 0 9px;min-width:0}.medication-picker-input button{width:44px;flex:none;border:1px solid #dce2e9;border-left:0;border-radius:0 9px 9px 0;background:#fff;color:#536a83;font-size:22px}.medication-options{position:absolute;left:0;right:0;top:calc(100% - 24px);z-index:3;max-height:210px;overflow:auto;padding:6px;background:#fff;border:1px solid #dce2e9;border-radius:12px;box-shadow:0 12px 28px #1e35542b}.medication-option{padding:11px 12px;border-radius:8px;color:#263a50;cursor:pointer;overflow-wrap:anywhere}.medication-option:hover,.medication-option[aria-selected="true"]{background:#edf4fb}.medication-option-empty{padding:12px;color:#68788b;font-size:13px;line-height:1.4}
