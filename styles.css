@@ -95,3 +95,11 @@ html,body{max-width:100%;overflow-x:clip}
  input,select,textarea{font-size:16px}
  .content,.panel,.card,.modal,.notification-menu,.account-menu{min-width:0;max-width:100%;overflow-wrap:anywhere}
 }
+/* Some iPhone browsers zoom when a focused field computes below 16px. */
+@media(max-width:700px){
+ input:not([type="checkbox"]):not([type="radio"]),select,textarea{font-size:max(16px,1em)!important}
+}
+/* Disable accidental page pinch zoom on phones; preserve normal panning. */
+@media(max-width:700px){
+ body,button,a,input,select,textarea,label{touch-action:pan-x pan-y}
+}

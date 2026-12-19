@@ -1,5 +1,12 @@
 import { firebaseConfig, photoUploadsEnabled, webPushPublicKey } from './firebase-config.js?v=push-key-1';
 
+// Prevent accidental page pinch zoom on touch devices. The profile crop uses its own drag and slider controls.
+if (navigator.maxTouchPoints > 0) {
+  const preventPageGesture = event => event.preventDefault();
+  document.addEventListener('gesturestart', preventPageGesture, { passive: false });
+  document.addEventListener('gesturechange', preventPageGesture, { passive: false });
+}
+
 const $ = s => document.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => crypto.randomUUID();
