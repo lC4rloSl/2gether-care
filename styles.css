@@ -302,3 +302,24 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 .chat-bubble{border:0;text-align:left;font:inherit;cursor:pointer}.chat-bubble:focus-visible{outline:3px solid #5698de;outline-offset:3px}.message-options{display:flex;margin-top:6px;padding:4px;background:#fff;border:1px solid #e2e6ed;border-radius:13px;box-shadow:0 8px 22px #1e35542b}.message-options button{display:flex;align-items:center;gap:9px;min-width:132px;min-height:42px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:#32475e;font-weight:600;text-align:left}.message-options button:hover{background:#f2f5f9}.message-options .line-icon,.photo-toggle .line-icon,.emoji-toggle .line-icon,.chat-send .line-icon,.chat-back .line-icon,.group-avatar .line-icon{width:21px;height:21px;display:block;flex:none}.photo-toggle,.emoji-toggle,.chat-send{display:grid;place-items:center}.group-avatar .line-icon{width:25px;height:25px}.chat-back .line-icon{width:22px;height:22px}.chat-meta{margin-top:4px}.message-avatar{bottom:0}
 
 .chat-bubble{font-size:15px;line-height:1.4}
+
+/* Tablets and desktops keep the app navigation and a side-by-side Messages view. */
+.messages-page-title{display:none}.conversation-search{display:block;padding:0 18px 10px}.conversation-search input{width:100%;padding:10px 14px;border:1px solid #d9dfe6;border-radius:12px;background:#f2f4f7;color:#202938;font:inherit}
+@media(min-width:701px){
+ .messages-page-title{display:block;margin-bottom:20px}.messages-page-title h1{margin:0;font-size:30px}.messages-page-title p{margin:6px 0 0;color:#71839a}
+ .messages-shell{position:relative;inset:auto;z-index:auto;display:grid;grid-template-columns:minmax(190px,280px) minmax(0,1fr);height:min(740px,calc(100vh - 230px));min-height:420px;border:1px solid #434346;border-radius:15px;background:#1c1c1e;color:#f3f3f4}
+ .messages-shell.show-list .conversation-panel,.messages-shell.show-chat .conversation-panel{display:flex;height:100%;padding:0;background:#1c1c1e}
+ .messages-shell.show-list .conversation-list,.messages-shell.show-chat .conversation-list{display:block;height:100%;overflow:auto;padding:14px 0;background:#252527;border-right:1px solid #454548}
+ html[data-theme="christmas"] .messages-shell .conversation-list,html[data-theme="christmas"] .messages-shell .conversation-header{background:#252527}
+ .messages-shell .conversation-list-header{padding:8px 18px 14px}.messages-shell .conversation-list-header h1{color:#f7f7f8;font-size:21px}.messages-done,.conversation-header .chat-back{display:none}
+ .conversation-search input{background:#3b3b3e;border-color:#56565a;color:#fff}.conversation-search input::placeholder{color:#b4b4b9}.conversation-subtitle{padding:4px 18px 10px;color:#b6b6bb}
+ .messages-shell .conversation-item{border:0;border-radius:10px;color:#f6f6f7;padding:12px 14px;width:calc(100% - 12px);margin:0 6px}.messages-shell .conversation-item:after{content:none}.messages-shell .conversation-copy small{color:#b9b9bf}
+ .messages-shell .conversation-item:hover{background:#3a3a3e}html[data-theme="christmas"] .messages-shell .conversation-item.selected,.messages-shell .conversation-item.selected{background:#087bfa;color:#fff}.messages-shell .conversation-item.selected small{color:#e2efff}
+ .messages-shell .conversation-header{border-bottom:1px solid #38383b;color:#f7f7f8}.messages-shell .conversation-header small{color:#b4b4b9}.message-thread{background:#1c1c1e}.messages-shell .chat-incoming .chat-bubble{background:#3a3a3c;color:#fff}.messages-shell .chat-meta,.messages-shell .chat-sender{color:#b6b6bd}
+ .messages-shell .chat-compose{border-color:#3b3b3e}.messages-shell .compose-row textarea{background:#353538;border-color:#56565a;color:#fff}.messages-shell .compose-row textarea::placeholder{color:#b5b5ba}.messages-shell .photo-toggle,.messages-shell .emoji-toggle{background:#3a3a3c;color:#fff}.messages-shell .chat-unavailable{color:#d0d0d4}
+}
+
+@media(max-width:700px){.conversation-search{display:none}}
+
+/* Keep the phone composer clear of the rounded bottom corners. */
+@media(max-width:700px){.messages-shell .chat-compose{padding:8px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}}
