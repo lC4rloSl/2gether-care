@@ -25,7 +25,21 @@ service cloud.firestore {
       allow create: if isMember()
         && request.resource.data.id == entryId
         && request.resource.data.recordedByUid == request.auth.uid
-        && request.resource.data.type in ['vitals', 'nutrition', 'medication', 'given', 'medication_status']
+        && request.resource.data.type in ['vitals', 'nutrition', 'medication', 'given', 'medication_status', 'refusal', 'shower']
+        && (request.resource.data.type != 'shower' || (
+          request.resource.data.keys().hasOnly(['id', 'type', 'occurredAt', 'notes', 'recordedAt', 'recordedBy', 'recordedByUid'])
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000
+          && request.resource.data.occurredAt is string && request.resource.data.recordedAt is string
+          && request.resource.data.recordedBy is string && request.resource.data.recordedBy.size() > 0 && request.resource.data.recordedBy.size() <= 254
+        ))
+        && (request.resource.data.type != 'refusal' || (
+          request.resource.data.keys().hasOnly(['id', 'type', 'category', 'offered', 'occurredAt', 'notes', 'recordedAt', 'recordedBy', 'recordedByUid'])
+          && request.resource.data.category in ['Medication', 'Nutrition', 'Vitals', 'Shower', 'Other']
+          && request.resource.data.offered is string && request.resource.data.offered.size() > 0 && request.resource.data.offered.size() <= 200
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000
+          && request.resource.data.occurredAt is string && request.resource.data.recordedAt is string
+          && request.resource.data.recordedBy is string && request.resource.data.recordedBy.size() > 0 && request.resource.data.recordedBy.size() <= 254
+        ))
         && (request.resource.data.type != 'given' || (
           request.resource.data.medicationId is string
           && exists(/databases/$(database)/documents/entries/$(request.resource.data.medicationId))
