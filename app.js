@@ -7,6 +7,7 @@ const localKey = 'maria-care-journal-v1';
 let entries = firebaseConfig ? [] : JSON.parse(localStorage.getItem(localKey) || '[]');
 let page = ({'index.html':'dashboard','vitals.html':'vitals','nutrition.html':'nutrition','medications.html':'medications','history.html':'history','settings.html':'settings','profile.html':'profile','messages.html':'messages'}[location.pathname.split('/').pop()] || 'dashboard'), filter = 'All', user = null, db = null, auth = null, fs = null, authApi = null, unsub = null;
 let approved = false, memberRole = null, profiles = [], messages = [], extraUnsubs = [];
+let authStatus = 'loading', memberUnsub = null, authEpoch = 0;
 let teamMembers = null, teamLoading = false, teamError = false;
 let storageApi = null, storage = null, photoUrls = [], profilePhotoUrl = null, cropState = null, cropObjectUrl = null;
 const nowLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16); };
@@ -17,7 +18,7 @@ const timeText = t => { if (!t) return ''; const [h,m]=t.split(':'); const d=new
 const sorted = list => [...list].sort((a,b) => (b.recordedAt || '').localeCompare(a.recordedAt || ''));
 const byType = type => sorted(entries.filter(e => e.type === type));
 const displayName = () => user?.displayName || user?.email || localStorage.getItem('maria-name') || 'Caregiver';
-const isReady = () => !firebaseConfig || (!!user && approved);
+const isReady = () => !!firebaseConfig && !!user && approved && authStatus === 'ready';
 const initials = () => { const name=displayName().trim(); if(name.includes('@'))return name[0].toUpperCase(); return name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase(); };
 const avatarMarkup = () => profilePhotoUrl ? `<img src="${esc(profilePhotoUrl)}" alt="">` : esc(initials());
 function toast(message){ const el=$('#toast'); el.textContent=message; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),3000); }
@@ -51,7 +52,26 @@ ${user && approved && !user.displayName ? '<div class="note-box name-prompt"><sp
  ${card('✚','lavender','Medications',todayGiven.length+' given',meds.length+' active medication'+(meds.length===1?'':'s'))}</div>
  <div class="section-title"><div><h2>Care, at a glance</h2><p>Stay connected to the daily routine</p></div></div><div class="grid"><div class="panel"><div class="panel-head"><div><h3>Recent activity</h3><p>The latest updates from the care team</p></div><button class="text-button" data-page="history">View all →</button></div>${list(sorted(entries.filter(e=>e.type!=='medication')).slice(0,4))}</div><div class="panel"><div class="panel-head"><div><h3>Medication routine</h3><p>Scheduled medications</p></div><button class="text-button" data-page="medications">View all →</button></div>${list(meds.slice(0,4),'No medications added yet.')}</div></div>`;
 }
+function renderGate(){
+ const root=$('#auth-landing');const app=$('#app');const menu=$('#account-menu');
+ const ready=authStatus==='ready' && !!user && approved;
+ app.hidden=!ready;root.hidden=ready;
+ if(ready)return true;
+ if(menu)menu.hidden=true;
+ $('#content').innerHTML='';
+ if(authStatus==='signed-out'){
+  root.innerHTML=`<div class="login-shell"><div class="login-intro"><img class="login-logo" src="branding/2gether-logo.png" alt="2gether"><span class="eyebrow">YOUR CARE TEAM, TOGETHER</span><h1>Care feels better<br>when it’s shared.</h1><p>A little more clarity for the people caring for someone they love.</p><div class="login-art"><img src="branding/2gether-icon.png" alt=""></div><span class="login-footnote">Made for the moments that matter.</span></div><div class="login-main"><div class="login-card"><div class="eyebrow">WELCOME TO 2GETHER</div><h2>Welcome back</h2><p>Sign in to your care team’s journal.</p><form data-form="landing-signin" class="login-form"><div class="field"><label for="landing-email">Email address</label><input id="landing-email" name="email" type="email" autocomplete="username" required placeholder="you@example.com"></div><div class="field"><label for="landing-password">Password</label><input id="landing-password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password"></div><button type="button" class="login-reset" id="landing-reset">Set or reset password</button><button class="button button-dark login-submit" type="submit">Sign in</button></form><div class="login-divider"><span>or</span></div><button class="button button-outline login-google" id="landing-google"><span aria-hidden="true">G</span> Continue with Google</button><p class="login-help">Need access? Ask the care team owner for an invitation.</p></div></div></div>`;
+ } else if(authStatus==='denied'){
+  root.innerHTML=`<div class="gate-message"><img class="login-logo" src="branding/2gether-logo.png" alt="2gether"><h1>Access not yet approved</h1><p>This account isn’t currently on the care team. Ask the owner for an invitation, or sign in with another account.</p><button class="button button-dark" data-sign-out>Sign out</button></div>`;
+ } else if(authStatus==='unavailable'){
+  root.innerHTML=`<div class="gate-message"><img class="login-logo" src="branding/2gether-logo.png" alt="2gether"><h1>Unable to connect</h1><p>We couldn’t verify your care team access. Check your connection and try again.</p><button class="button button-dark" id="retry-auth">Try again</button>${user?'<button class="button button-outline" data-sign-out>Sign out</button>':''}</div>`;
+ } else {
+  root.innerHTML='<div class="gate-message"><img class="login-logo" src="branding/2gether-logo.png" alt="2gether"><p>Checking your care team access…</p></div>';
+ }
+ return false;
+}
 function render(){
+ if(!renderGate())return;
  $('#user-name').textContent=displayName(); $('#avatar').innerHTML=avatarMarkup();
  const mobileAvatar=$('#mobile-avatar'); if(mobileAvatar) mobileAvatar.innerHTML=avatarMarkup();
  const menuAvatar=$('#menu-avatar'); if(menuAvatar)menuAvatar.innerHTML=avatarMarkup();
@@ -163,6 +183,9 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-close]')||e.target.classList.contains('modal-overlay')){resetCrop();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$('#modal-root').innerHTML='';return}
  if(e.target.id==='refresh-team'){teamError=false;loadCareTeam();return}
  if(e.target.id==='quick-add'){openForm('quick');return}
+ if(e.target.id==='retry-auth'){location.reload();return}
+ if(e.target.id==='landing-reset'){const email=$('#landing-email')?.value.trim();if(!email){toast('Enter your email first.');return}try{await authApi.sendPasswordResetEmail(auth,email);toast('If the account is eligible, check your email for a reset link.')}catch{toast('Could not request a reset link. Please try again.')}return}
+ if(e.target.id==='landing-google'){try{await authApi.signInWithPopup(auth,new authApi.GoogleAuthProvider())}catch{toast('Could not sign in with Google. Please try again.')}return}
  if(e.target.id==='forgot-password'){const email=$('#f-email')?.value.trim();if(!email){toast('Enter your email first.');return}try{await authApi.sendPasswordResetEmail(auth,email);toast('If the account is eligible, check your email for a reset link.')}catch(err){toast('Could not request a reset link. Please try again.')}return}
  if(e.target.id==='reset-password'||e.target.closest('[data-password-reset]')){if(!user?.email){toast('No email is available for this account.');return}try{await authApi.sendPasswordResetEmail(auth,user.email);toast('Password reset email requested. Check your inbox.')}catch(err){toast('Could not send a reset email. Please try again.')}return}
  if(e.target.id==='sign-out'||e.target.closest('[data-sign-out]')){if(menu)menu.hidden=true;if(authApi&&auth)await authApi.signOut(auth);return}
@@ -184,6 +207,7 @@ document.addEventListener('submit',async e=>{
   if(kind==='profile'){const name=values.name.trim();if(!name)throw Error('Please enter a name');const photoInput=form.querySelector('#profile-photo');if(photoInput?.files.length && !cropState)throw Error('Wait for the photo preview or choose another photo.');const button=form.querySelector('button[type=submit]');button.disabled=true;button.textContent='Saving…';try{let path;if(cropState){if(!user || !approved || !storage)throw Error('Photo storage is not available.');const blob=await cropPhotoBlob();path=`profilePhotos/${user.uid}/current`;await storageApi.uploadBytes(storageApi.ref(storage,path),blob,{contentType:'image/jpeg'});}if(user){await authApi.updateProfile(user,{displayName:name});const profile={name,email:user.email};if(path)profile.photoPath=path;await fs.setDoc(fs.doc(db,'profiles',user.uid),profile,{merge:true});if(path)await loadProfilePhoto(path);}else localStorage.setItem('maria-name',name);resetCrop();$('#modal-root').innerHTML='';render();toast('Profile updated');return}catch(err){button.disabled=false;button.textContent='Save changes';throw err}}
   if(kind==='message'){if(!approved || !profiles.some(p=>p.id===values.recipient && p.id!==user.uid))throw Error('Select an approved caregiver');const text=values.text.trim();if(!text)throw Error('Enter a message');await fs.addDoc(fs.collection(db,'messages'),{senderUid:user.uid,recipientUid:values.recipient,participants:[user.uid,values.recipient],text,createdAt:fs.serverTimestamp()});form.reset();toast('Message sent');return}
   if(kind==='record-note'){const text=values.text.trim();if(!text)throw Error('Enter a note');await fs.addDoc(fs.collection(db,'entries',form.dataset.id,'notes'),{authorUid:user.uid,authorName:displayName(),text,createdAt:fs.serverTimestamp()});await showNotes(form.dataset.id);toast('Note added');return}
+  if(kind==='landing-signin'){const button=form.querySelector('button[type=submit]');button.disabled=true;button.textContent='Signing in…';try{await authApi.signInWithEmailAndPassword(auth,values.email.trim(),values.password)}catch(err){button.disabled=false;button.textContent='Sign in';toast('Could not sign in. Check your email and password.')}return}
   if(kind==='signin'){await authApi.signInWithEmailAndPassword(auth,values.email,values.password);$('#modal-root').innerHTML='';toast('Signed in');return}
   if(kind==='medication'){const times=values.times.split(',').map(t=>t.trim());if(!times.length||times.some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))){toast('Use times like 08:00, 20:00');return}values.times=times}
   if(kind==='given'){const m=entries.find(x=>x.id===form.dataset.id);if(!m)throw Error('Medication not found');values.name=m.name;values.medicationId=m.id}
@@ -198,6 +222,34 @@ if(firebaseConfig){
  try{
   const [appApi,authModule,firestore,storageModule]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),photoUploadsEnabled?import('https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js'):Promise.resolve(null)]);
   const app=appApi.initializeApp(firebaseConfig);authApi=authModule;fs=firestore;auth=authApi.getAuth(app);db=fs.getFirestore(app);if(storageModule){storageApi=storageModule;storage=storageApi.getStorage(app)}entries=[];render();
-  authApi.onAuthStateChanged(auth,async u=>{if(profilePhotoUrl)URL.revokeObjectURL(profilePhotoUrl);profilePhotoUrl=null;user=u;approved=false;memberRole=null;teamMembers=null;teamError=false;teamLoading=false;if(unsub)unsub();extraUnsubs.forEach(stop=>stop());extraUnsubs=[];entries=[];profiles=[];messages=[];render();if(!u)return;try{const member=await fs.getDoc(fs.doc(db,'members',u.uid));if(auth.currentUser?.uid!==u.uid)return;if(!member.exists()){toast('This account is not approved for the care team.');return}approved=true;memberRole=member.data().role||'caregiver';render();unsub=fs.onSnapshot(fs.collection(db,'entries'),snapshot=>{entries=snapshot.docs.map(d=>d.data());render()},err=>toast('Could not load shared records: '+err.message));try{await fs.setDoc(fs.doc(db,'profiles',u.uid),{name:u.displayName||u.email||'Caregiver',email:u.email||''},{merge:true});if(photoUploadsEnabled){const ownProfile=await fs.getDoc(fs.doc(db,'profiles',u.uid));if(ownProfile.data()?.photoPath)await loadProfilePhoto(ownProfile.data().photoPath)}extraUnsubs.push(fs.onSnapshot(fs.collection(db,'profiles'),snapshot=>{profiles=snapshot.docs.map(d=>({id:d.id,...d.data()}));if(page==='messages')render()},()=>toast('Profile directory unavailable; check database rules.')));extraUnsubs.push(fs.onSnapshot(fs.query(fs.collection(db,'messages'),fs.where('participants','array-contains',u.uid)),snapshot=>{messages=snapshot.docs.map(d=>({id:d.id,...d.data()}));if(page==='messages')render()},()=>toast('Messages unavailable; check database rules.')))}catch(err){toast('Profiles unavailable; publish the updated database rules.')}}catch(err){toast('Could not verify care team access.')}});
- }catch(err){entries=[];render();toast('Team connection unavailable. Check your connection and configuration.')}
-}
+  authApi.onAuthStateChanged(auth,u=>{
+   const epoch=++authEpoch;
+   if(profilePhotoUrl)URL.revokeObjectURL(profilePhotoUrl);profilePhotoUrl=null;
+   user=u;approved=false;memberRole=null;teamMembers=null;teamError=false;teamLoading=false;
+   if(unsub){unsub();unsub=null}if(memberUnsub){memberUnsub();memberUnsub=null}
+   extraUnsubs.forEach(stop=>stop());extraUnsubs=[];entries=[];profiles=[];messages=[];
+   $('#modal-root').innerHTML='';authStatus=u?'checking':'signed-out';render();
+   if(!u)return;
+   setTimeout(()=>{if(epoch===authEpoch && authStatus==='checking'){authStatus='unavailable';render()}},15000);
+   const memberRef=fs.doc(db,'members',u.uid);
+   memberUnsub=fs.onSnapshot(memberRef,{includeMetadataChanges:true},async member=>{
+    if(epoch!==authEpoch)return;
+    if(member.metadata.fromCache){if(!approved){authStatus='checking';render()}return}
+    if(!member.exists()){
+     approved=false;memberRole=null;authStatus='denied';if(unsub){unsub();unsub=null}extraUnsubs.forEach(stop=>stop());extraUnsubs=[];entries=[];profiles=[];messages=[];render();return;
+    }
+    const wasApproved=approved;approved=true;memberRole=member.data().role||'caregiver';authStatus='ready';render();
+    if(wasApproved)return;
+    unsub=fs.onSnapshot(fs.collection(db,'entries'),snapshot=>{if(epoch!==authEpoch||!approved)return;entries=snapshot.docs.map(d=>d.data());render()},()=>{if(epoch===authEpoch)toast('Could not load shared records. Check your connection.')});
+    try{
+     await fs.setDoc(fs.doc(db,'profiles',u.uid),{name:u.displayName||u.email||'Caregiver',email:u.email||''},{merge:true});
+     if(epoch!==authEpoch||!approved)return;
+     if(photoUploadsEnabled){const ownProfile=await fs.getDoc(fs.doc(db,'profiles',u.uid));if(epoch!==authEpoch||!approved)return;if(ownProfile.data()?.photoPath)await loadProfilePhoto(ownProfile.data().photoPath)}
+     if(epoch!==authEpoch||!approved)return;
+     extraUnsubs.push(fs.onSnapshot(fs.collection(db,'profiles'),snapshot=>{if(epoch!==authEpoch||!approved)return;profiles=snapshot.docs.map(d=>({id:d.id,...d.data()}));if(page==='messages')render()},()=>toast('Profile directory unavailable; check database rules.')));
+     extraUnsubs.push(fs.onSnapshot(fs.query(fs.collection(db,'messages'),fs.where('participants','array-contains',u.uid)),snapshot=>{if(epoch!==authEpoch||!approved)return;messages=snapshot.docs.map(d=>({id:d.id,...d.data()}));if(page==='messages')render()},()=>toast('Messages unavailable; check database rules.')));
+    }catch(err){if(epoch===authEpoch&&approved)toast('Profiles unavailable; check the published database rules.')}
+   },()=>{if(epoch!==authEpoch)return;approved=false;memberRole=null;authStatus='unavailable';if(unsub){unsub();unsub=null}extraUnsubs.forEach(stop=>stop());extraUnsubs=[];entries=[];profiles=[];messages=[];render()});
+  });
+ }catch(err){entries=[];authStatus='unavailable';render()}
+}else{authStatus='unavailable';render()}
