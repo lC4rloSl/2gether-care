@@ -265,3 +265,6 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 @keyframes gust-across{0%{opacity:0;transform:translate3d(var(--gust-start),0,0)}12%{opacity:1}82%{opacity:.9}100%{opacity:0;transform:translate3d(var(--gust-end),var(--rise),0)}}
 @keyframes snow-orbit{from{transform:rotate(var(--spin-start)) translateX(var(--orbit)) rotate(0deg)}to{transform:rotate(var(--spin-end)) translateX(var(--orbit)) rotate(360deg)}}
 .conversation-avatar{overflow:hidden}.conversation-avatar img,.message-avatar img{width:100%;height:100%;object-fit:cover;display:block}.chat-message{position:relative;margin-left:31px}.chat-message.chat-outgoing{margin-left:0;margin-right:31px}.message-avatar{position:absolute;bottom:17px;left:-31px;width:25px;height:25px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#a2adba;color:#fff;font-size:11px;font-weight:700}.chat-outgoing .message-avatar{left:auto;right:-31px}
+
+/* Make reply controls easy to find on touch screens. */
+.chat-reply{font-size:12px;font-weight:700;color:#28649d;background:#edf4fb;border-radius:12px;min-height:28px;padding:4px 10px}.chat-sender{font-size:12px;font-weight:700;color:#687589;margin:0 0 4px 4px}.group-avatar{background:linear-gradient(145deg,#d66b9d,#a9508f)}
