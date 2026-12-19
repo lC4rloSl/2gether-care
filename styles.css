@@ -326,3 +326,25 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 
 /* Search saved medication names or enter a new one. */
 .medication-picker{position:relative}.medication-picker-input{display:flex;align-items:stretch}.medication-picker-input input{border-radius:9px 0 0 9px;min-width:0}.medication-picker-input button{width:44px;flex:none;border:1px solid #dce2e9;border-left:0;border-radius:0 9px 9px 0;background:#fff;color:#536a83;font-size:22px}.medication-options{position:absolute;left:0;right:0;top:calc(100% - 24px);z-index:3;max-height:210px;overflow:auto;padding:6px;background:#fff;border:1px solid #dce2e9;border-radius:12px;box-shadow:0 12px 28px #1e35542b}.medication-option{padding:11px 12px;border-radius:8px;color:#263a50;cursor:pointer;overflow-wrap:anywhere}.medication-option:hover,.medication-option[aria-selected="true"]{background:#edf4fb}.medication-option-empty{padding:12px;color:#68788b;font-size:13px;line-height:1.4}
+
+/* Let Messages fill the desktop/tablet content area in the selected light theme. */
+@media(min-width:701px){
+ .messages-screen .content{height:calc(100dvh - 82px);min-height:320px;padding-top:20px;padding-bottom:24px}
+ .messages-screen .messages-page-title{display:none}
+ .messages-screen .messages-shell{height:100%;min-height:0;border-color:#e0e6ee;background:#fff;color:#202d43}
+ html[data-theme] .messages-screen .messages-shell .conversation-list{background:#f8fafd;border-right:1px solid #e2e7ee}
+ html[data-theme] .messages-screen .messages-shell .conversation-panel,html[data-theme] .messages-screen .messages-shell .message-thread{background:#fff}
+ html[data-theme] .messages-screen .messages-shell .conversation-header{background:#fff;border-color:#e8edf2;color:#202d43}
+ .messages-screen .messages-shell .conversation-list-header h1{color:#202d43}
+ .messages-screen .messages-shell .conversation-subtitle,.messages-screen .messages-shell .conversation-header small,.messages-screen .messages-shell .chat-meta,.messages-screen .messages-shell .chat-sender{color:#687b91}
+ .messages-screen .messages-shell .conversation-search input{background:#fff;border-color:#dce3eb;color:#202d43}.messages-screen .messages-shell .conversation-search input::placeholder{color:#8292a5}
+ .messages-screen .messages-shell .conversation-item{color:#202d43}.messages-screen .messages-shell .conversation-item small{color:#687b91}.messages-screen .messages-shell .conversation-item:hover{background:#edf3fa}
+ html[data-theme] .messages-screen .messages-shell .conversation-item.selected{background:#e4f0fc;color:#245d92}.messages-screen .messages-shell .conversation-item.selected small{color:#496f94}
+ .messages-screen .messages-shell .chat-incoming .chat-bubble{background:#edf1f5;color:#202d43}.messages-screen .messages-shell .chat-compose{border-color:#e4e9ef}
+ .messages-screen .messages-shell .compose-row textarea{background:#fff;border-color:#d9e1e9;color:#202d43}.messages-screen .messages-shell .compose-row textarea::placeholder{color:#8292a5}
+ .messages-screen .messages-shell .photo-toggle,.messages-screen .messages-shell .emoji-toggle{background:#eff3f8;color:#536a83}.messages-screen .messages-shell .chat-unavailable{color:#687b91}
+ html[data-theme="christmas"] .messages-screen .messages-shell .conversation-list{background:#fff9fc}
+ html[data-theme="christmas"] .messages-screen .messages-shell .conversation-item.selected{background:#f7e0ee;color:#92265c}
+ html[data-theme="christmas"] .messages-screen .messages-shell .conversation-item.selected small{color:#805b76}
+ html[data-theme="christmas"] .messages-screen .messages-shell .chat-outgoing .chat-bubble,html[data-theme="christmas"] .messages-screen .messages-shell .chat-send{background:#a92968;color:#fff}
+}
