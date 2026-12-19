@@ -89,3 +89,9 @@ html,body{max-width:100%;overflow-x:clip}
 .notification-reminder-note{font-size:11px;line-height:1.5;color:#7b8a9b;margin:8px 0 0}
 .notification-menu{max-height:calc(100dvh - 75px);overflow-y:auto}.notification-list{max-height:min(34vh,250px)}
 .checkbox-field input[type="checkbox"]{width:18px;height:18px;padding:0;margin:0 8px 0 0;vertical-align:middle;accent-color:#cf1f58}
+/* Reduce accidental mobile zoom while preserving pinch-to-zoom. */
+@media(max-width:700px){
+ body,button,a,input,select,textarea,label{touch-action:manipulation}
+ input,select,textarea{font-size:16px}
+ .content,.panel,.card,.modal,.notification-menu,.account-menu{min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
