@@ -32,15 +32,12 @@ function runSnowGust(dialog=null){
  if(currentTheme()!=='christmas'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  document.querySelector('.snow-gust')?.remove();
  const gust=document.createElement('div');gust.className='snow-gust';gust.setAttribute('aria-hidden','true');
- const direction=Math.random()<.5?-1:1;gust.style.setProperty('--gust-start',`${direction*-45}vw`);gust.style.setProperty('--gust-end',`${direction*48}vw`);
- for(let i=0;i<35;i++){
-  const particle=document.createElement('span'),shape=document.createElement('span'),isTrail=i>=28,spin=Math.random()<.5?-1:1,start=Math.random()*360;
-  particle.className='gust-particle';shape.className=isTrail?'gust-trail':'gust-flake';
-  particle.style.setProperty('--y',`${5+Math.random()*90}%`);particle.style.setProperty('--x',`${Math.random()*110-5}%`);particle.style.setProperty('--delay',`${Math.random()*.2}s`);particle.style.setProperty('--rise',`${-70+Math.random()*140}px`);
-  shape.style.setProperty('--orbit',`${25+Math.random()*65}px`);shape.style.setProperty('--spin-start',`${start}deg`);shape.style.setProperty('--spin-end',`${start+spin*360}deg`);
-  if(isTrail)shape.style.setProperty('--width',`${80+Math.random()*150}px`);else shape.style.setProperty('--size',`${6+Math.random()*11}px`);
-  particle.append(shape);gust.append(particle);
- }
+ const direction=Math.random()<.5?-1:1,ns='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 900 500');svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.classList.add('wind-art');svg.style.setProperty('--mirror',direction);
+ svg.innerHTML=`<defs><g id="gust-snowflake" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M0-18V18M-15.6-9L15.6 9M-15.6 9L15.6-9"/><path d="M-5-13L0-9l5-4M-5 13l5-4 5 4M-14-4l6 1-2-6M14 4l-6-1 2 6M-14 4l6-1-2 6M14-4l-6 1 2-6"/><circle r="2.5"/></g></defs><g class="wind-lines" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M72 270 C160 170 230 166 325 199 S492 280 626 221 C690 192 723 123 686 90 C659 66 615 73 609 97 C604 117 623 125 635 116"/><path d="M78 302 C178 208 234 215 332 246 S519 310 638 253 C691 228 708 196 714 163"/><path d="M75 350 C165 254 247 267 334 290 S470 329 565 303 C650 279 727 294 755 346"/><path d="M220 229 C294 205 350 222 417 249 M466 221 C536 230 608 215 643 183 M180 331 C249 305 299 312 351 326"/></g><g class="wind-flakes"></g>`;
+ const flakes=svg.querySelector('.wind-flakes');
+ for(let i=0;i<12;i++){const holder=document.createElementNS(ns,'g'),flake=document.createElementNS(ns,'use');holder.setAttribute('transform',`translate(${80+Math.random()*680} ${90+Math.random()*290}) scale(${.45+Math.random()*.8})`);flake.setAttribute('href','#gust-snowflake');flake.classList.add('wind-flake');flake.style.setProperty('--spin',`${Math.random()<.5?-1:1}turn`);flake.style.setProperty('--delay',`${Math.random()*.25}s`);holder.append(flake);flakes.append(holder)}
+ gust.append(svg);
  const parent=dialog?.open?dialog:document.body;parent.append(gust);
  if(dialog?.open&&typeof gust.showPopover==='function'){gust.setAttribute('popover','manual');try{gust.showPopover()}catch{gust.removeAttribute('popover')}}
  setTimeout(()=>gust.remove(),2000);
