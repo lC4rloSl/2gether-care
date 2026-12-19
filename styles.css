@@ -39,3 +39,47 @@ body{background:var(--bg);color:var(--ink)}
 .crop-editor{margin-top:2px}.crop-editor p{margin:0 0 10px}.crop-editor canvas{display:block;width:min(320px,100%);height:auto;aspect-ratio:1;border-radius:50%;background:#eef2f6;touch-action:none;cursor:grab;margin:0 auto 14px}.crop-editor canvas:active{cursor:grabbing}.crop-slider{display:grid;grid-template-columns:125px minmax(80px,1fr) 42px;gap:10px;align-items:center;margin:10px 0}.crop-slider label{font-size:12px;color:#53657b}.crop-slider input{width:100%;accent-color:#5698de}.crop-slider output{text-align:right;color:#64748a;font-size:12px}.profile-sections:has(> .panel:only-child){grid-template-columns:1fr}@media(max-width:700px){.crop-slider{grid-template-columns:110px minmax(80px,1fr) 40px}}
 /* Sign-in landing and fail-closed access gate. */
 #auth-landing{min-height:100vh;background:#f5f6f8}.login-shell{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(440px,1fr)}.login-intro{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(38px,6vw,86px);background:#edf4fc}.login-logo{width:160px;height:auto;display:block}.login-intro .eyebrow{margin-top:clamp(65px,10vh,120px);color:#4279b2}.login-intro h1{font:700 clamp(37px,4.2vw,64px)/1.1 Manrope,sans-serif;letter-spacing:-2px;color:#1e314c;margin:18px 0}.login-intro p{color:#687d93;line-height:1.7;max-width:390px;font-size:15px}.login-art{position:absolute;right:-20px;bottom:20px;width:min(39vw,340px);opacity:.11;mix-blend-mode:multiply;pointer-events:none}.login-art img{width:100%;display:block}.login-footnote{margin-top:auto;padding-top:100px;color:#8194a8;font-size:12px}.login-main{display:flex;align-items:center;justify-content:center;padding:50px 28px;background:#fff}.login-card{width:100%;max-width:390px}.login-card .eyebrow{color:#6384a8}.login-card h2{font:700 30px Manrope,sans-serif;letter-spacing:-1px;margin:12px 0 8px}.login-card>p{color:#728399;font-size:13px;line-height:1.6}.login-form{display:grid;gap:17px;margin-top:32px}.login-form input{padding:14px}.login-reset{border:0;background:none;color:#2b619d;font-weight:700;font-size:12px;text-align:right;padding:0}.login-submit,.login-google{width:100%;padding:14px}.login-divider{display:flex;align-items:center;gap:12px;color:#a1adba;font-size:12px;margin:22px 0}.login-divider:before,.login-divider:after{content:'';height:1px;background:#e6eaf0;flex:1}.login-google span{font-weight:800;color:#4285f4;margin-right:10px}.login-card .login-help{margin-top:28px;text-align:center;color:#7b8a9c}.gate-message{max-width:440px;margin:auto;padding:15vh 25px;line-height:1.7}.gate-message .login-logo{margin-bottom:30px}.gate-message h1{font:700 28px Manrope,sans-serif}.gate-message p{color:#66788d}.gate-message .button{margin:10px 8px 0 0}@media(max-width:700px){.login-shell{display:block}.login-intro{min-height:220px;padding:26px 25px 30px}.login-logo{width:135px}.login-intro .eyebrow{margin-top:35px}.login-intro h1{font-size:31px;letter-spacing:-.8px;margin:10px 0}.login-intro p{font-size:13px;max-width:260px;margin:0}.login-intro p br{display:none}.login-art{width:150px;right:-20px;bottom:5px}.login-footnote{display:none}.login-main{padding:32px 25px 60px}.login-card h2{font-size:26px}.login-form{margin-top:24px}.gate-message{padding-top:18vh}}
+/* Keep the workspace within the screen width on phones. */
+html,body{max-width:100%;overflow-x:clip}
+@media(max-width:700px){
+  #app,main,.content,.topbar,.sidebar,#nav,.panel,.card,.hero,.modal{max-width:100%;min-width:0}
+  main{width:100%}
+  .topbar{display:flex;gap:8px}
+  .mobile-brand{min-width:0;flex:1 1 auto}
+  .mobile-brand img{width:min(116px,100%)}
+  .top-actions{flex:0 1 auto;min-width:0;gap:5px}
+  .top-actions>[data-page="settings"]{display:none}
+  .top-actions .button{white-space:nowrap}
+  #nav{width:100%;gap:0}
+  #nav .nav-item{flex:1 1 0;min-width:0;padding:6px 1px;overflow:hidden;white-space:nowrap}
+  .page-heading{gap:10px;align-items:flex-start}
+  .page-heading>div{min-width:0}
+  .page-heading h1,.page-heading p,.list-row strong,.list-row small,.profile-identity-text,.note-box,.panel p{overflow-wrap:anywhere}
+  .page-heading>.button{flex:0 1 auto;white-space:normal}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid,.profile-sections,.form-grid{grid-template-columns:minmax(0,1fr)}
+  .bp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .field,.field input,.field select,.field textarea{min-width:0;max-width:100%}
+  .list-row .row-main{min-width:0;flex:1 1 150px}
+  .entry-actions{flex-wrap:wrap;max-width:100%}
+  .toolbar,.tabs,.modal-actions{max-width:100%}
+  .account-menu{width:min(280px,calc(100vw - 24px))}
+  .crop-slider{grid-template-columns:minmax(0,100px) minmax(0,1fr) 38px;gap:6px}
+  .login-shell,.login-intro,.login-main,.login-card{max-width:100%;min-width:0}
+}
+/* Bigger phone navigation; secondary pages live in More. */
+.mobile-more-button,.mobile-more-menu{display:none}
+@media(max-width:700px){
+ .sidebar{height:calc(76px + env(safe-area-inset-bottom,0px));padding:5px 5px env(safe-area-inset-bottom,0px)}
+ #nav{height:66px;align-items:center}
+ #nav .nav-extra{display:none}
+ #nav .nav-item{height:62px;gap:3px;padding:5px 1px;font-size:11px;line-height:1.15}
+ #nav .nav-item span{width:auto;font-size:24px;line-height:27px}
+ #nav .mobile-more-button{display:flex}
+ #nav .mobile-more-button span{font-size:18px;letter-spacing:1px;font-weight:700}
+ main{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+ .mobile-more-menu{position:absolute;right:10px;bottom:calc(82px + env(safe-area-inset-bottom,0px));width:min(230px,calc(100vw - 20px));padding:8px;display:block;background:#fff;border:1px solid #e0e4ea;border-radius:14px;box-shadow:0 12px 36px rgba(28,41,59,.16);z-index:5}
+ .mobile-more-menu button{display:flex;align-items:center;gap:14px;width:100%;padding:13px 12px;background:transparent;border:0;border-radius:9px;color:#2d4058;text-align:left;font-weight:600;font-size:14px}
+ .mobile-more-menu button:hover,.mobile-more-menu button.active{background:#edf4fc;color:#2b619d}
+ .mobile-more-menu button span{font-size:21px;width:24px;text-align:center;color:#537396}
+}

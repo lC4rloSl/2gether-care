@@ -82,6 +82,7 @@ function render(){
  $('#storage-label').textContent=firebaseConfig?(user?'Shared care team':'Sign in required'):'This browser only';
  $('#mode-label').textContent=firebaseConfig?(user?'Team sync':'Signed out'):'Local demo';
  document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
+ const moreButton=$('#mobile-more-button');if(moreButton)moreButton.classList.toggle('active',page==='history'||page==='messages');
  let html='';
  if(page==='dashboard') html=dashboard();
  if(page==='vitals') html=heading('Vitals','Record AM and PM blood pressure in all three positions.',action('Record vitals','vitals'))+`<div class="note-box">Record readings in the order and timing recommended by Maria’s care team. Add symptoms or context in the notes.</div><div class="panel">${list(byType('vitals'))}</div>`;
@@ -170,6 +171,8 @@ async function createResetLink(email){
  catch(err){const container=$('#reset-link-result');if(container)container.textContent=err.message||'Could not create a reset link. Please try again.'}
 }
 document.addEventListener('click',async e=>{
+ const moreToggle=e.target.closest('[data-mobile-more]'),moreMenu=$('#mobile-more-menu'),moreButton=$('#mobile-more-button');if(moreToggle){moreMenu.hidden=!moreMenu.hidden;moreToggle.setAttribute('aria-expanded',String(!moreMenu.hidden));return}
+ if(moreMenu&&!moreMenu.hidden&&!e.target.closest('#mobile-more-menu')){moreMenu.hidden=true;if(moreButton)moreButton.setAttribute('aria-expanded','false')}
  const trigger=e.target.closest('[data-account-toggle]');const menu=$('#account-menu');if(trigger){menu.hidden=!menu.hidden;document.querySelectorAll('[data-account-toggle]').forEach(el=>el.setAttribute('aria-expanded',String(!menu.hidden)));return}
  if(menu && !menu.hidden && !e.target.closest('#account-menu')){menu.hidden=true;document.querySelectorAll('[data-account-toggle]').forEach(el=>el.setAttribute('aria-expanded','false'))}
  const p=e.target.closest('[data-page]'); if(p){setPage(p.dataset.page);return}
@@ -215,7 +218,7 @@ document.addEventListener('submit',async e=>{
   await save({type:kind,...values});
  }catch(err){toast(err.message||'Could not save. Please try again.')}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){resetCrop();$('#modal-root').innerHTML='';const menu=$('#account-menu');if(menu)menu.hidden=true;document.querySelectorAll('[data-account-toggle]').forEach(el=>el.setAttribute('aria-expanded','false'))}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){resetCrop();$('#modal-root').innerHTML='';const moreMenu=$('#mobile-more-menu');if(moreMenu)moreMenu.hidden=true;const moreButton=$('#mobile-more-button');if(moreButton)moreButton.setAttribute('aria-expanded','false');const menu=$('#account-menu');if(menu)menu.hidden=true;document.querySelectorAll('[data-account-toggle]').forEach(el=>el.setAttribute('aria-expanded','false'))}});
 $('#top-date').textContent=new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 render();
 if(firebaseConfig){
