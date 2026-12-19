@@ -348,3 +348,5 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
  html[data-theme="christmas"] .messages-screen .messages-shell .conversation-item.selected small{color:#805b76}
  html[data-theme="christmas"] .messages-screen .messages-shell .chat-outgoing .chat-bubble,html[data-theme="christmas"] .messages-screen .messages-shell .chat-send{background:#a92968;color:#fff}
 }
+
+.nutrition-template-amount{display:block;margin-top:3px;color:#68788b;font-size:12px}.nutrition-template-picker .medication-options{top:calc(100% - 24px)}
