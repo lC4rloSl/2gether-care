@@ -356,3 +356,9 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 @media(max-width:700px){.notification-menu{max-height:calc(100dvh - 75px - env(safe-area-inset-bottom,0px))}.notification-menu .notification-list{max-height:58dvh}}
 
 .missed-care-row .missed-care-status{display:inline-block;margin-top:9px;padding:5px 9px;border-radius:10px;font-size:12px;font-weight:700}.missed-care-status.unrecorded{background:#fff1d7;color:#85540b}.missed-care-status.recorded-late{background:#e9f4ed;color:#296443}.missed-care-row .row-main>small{margin-top:7px}
+
+/* Keep longer status messages within the visible phone screen. */
+#toast{max-width:calc(100vw - 32px);overflow-wrap:anywhere;white-space:normal;line-height:1.45}
+@media(max-width:700px){#toast{right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:calc(100vw - 32px)}}
+
+.message-photo-selection>.line-icon{width:20px;height:20px;flex:none;color:#6c7f95}
