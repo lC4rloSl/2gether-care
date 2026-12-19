@@ -200,3 +200,37 @@ html[data-theme="christmas"] #toast{background:#28634e}
 
 /* Give care record details the full width, with actions on their own row. */
 .list-row.care-entry{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:start;column-gap:12px;row-gap:8px}.care-entry .row-main{min-width:0}.care-entry .entry-detail{color:#6c7c90;margin-top:5px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}.care-entry .entry-actions{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}.care-entry .entry-actions .button{background:#c51b50;color:#fff}.entry-more{position:relative}.entry-more summary,.medication-details summary{cursor:pointer;color:#4488cc;font-weight:700;list-style:none;padding:8px}.entry-more summary::-webkit-details-marker,.medication-details summary::-webkit-details-marker{display:none}.entry-more summary:focus-visible,.medication-details summary:focus-visible{outline:3px solid #5698de;outline-offset:2px}.entry-more-menu{display:flex;flex-direction:column;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px #1e355426;padding:5px;position:absolute;left:0;top:100%;z-index:2;min-width:190px}.entry-more-menu button{text-align:left;white-space:normal}.medication-details summary{display:inline-block;padding:4px 0}.medication-details small{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.care-entry.list-row{grid-template-columns:minmax(0,1fr)}.care-entry .entry-actions{grid-column:1}.care-entry .entry-heading{display:flex;align-items:center;gap:10px;min-width:0}.care-entry .entry-heading .icon{flex:none}.care-entry .entry-heading strong{min-width:0;overflow-wrap:anywhere}.care-entry .entry-detail{margin-top:10px}
+
+/* Pastel Christmas palette and snow, kept behind interactive content. */
+html[data-theme="christmas"]{--ink:#332940;--muted:#77677d;--line:#eadce9;--bg:#dceff3;--green:#a23269}
+html[data-theme="christmas"] body{background:linear-gradient(140deg,#d7eff4 0%,#f8dce9 55%,#e7d9f8 100%);background-attachment:fixed}
+html[data-theme="christmas"] #app{position:relative;z-index:1}
+html[data-theme="christmas"] .sidebar,html[data-theme="christmas"] .topbar{background:#fff9fceF;border-color:#ead8e7}
+html[data-theme="christmas"] .nav-item{color:#765b79}
+html[data-theme="christmas"] .nav-item:hover,html[data-theme="christmas"] .nav-item.active{background:#f7e1ef;color:#92265c}
+html[data-theme="christmas"] .nav-item.active{box-shadow:inset 3px 0 #d35492}
+html[data-theme="christmas"] .hero{background:linear-gradient(120deg,#d5eef5,#f9d6e8 65%,#e3d3f8);border-color:#ecd4e7}
+html[data-theme="christmas"] .hero::before{content:"❄   ✦   ❄";color:#bd4c87}
+html[data-theme="christmas"] .hero::after{color:#ffffff70}
+html[data-theme="christmas"] .hero .eyebrow,html[data-theme="christmas"] .hero p{color:#704966}
+html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{border-color:#eadce9;background-color:#fff;background-image:radial-gradient(ellipse 22px 8px at 15% 0,#edf9fc 98%,transparent 100%),radial-gradient(ellipse 28px 7px at 42% 0,#f5eafa 98%,transparent 100%),radial-gradient(ellipse 25px 8px at 75% 0,#edf9fc 98%,transparent 100%);background-repeat:no-repeat}
+html[data-theme="christmas"] .button-dark,html[data-theme="christmas"] .care-entry .entry-actions .button{background:#a92968;color:#fff}
+html[data-theme="christmas"] .button-dark:hover{background:#8e2158}
+html[data-theme="christmas"] .icon,html[data-theme="christmas"] .icon.lavender{background:#e9dff9;color:#735096}
+html[data-theme="christmas"] .icon.peach{background:#fbe0ed;color:#a92c66}
+html[data-theme="christmas"] .icon.yellow{background:#def2f5;color:#326b7c}
+html[data-theme="christmas"] .care-note,html[data-theme="christmas"] .note-box{background:#f4e7f4;color:#704e71}
+html[data-theme="christmas"] .text-button,html[data-theme="christmas"] .settings-tile .line-icon,html[data-theme="christmas"] .entry-more summary,html[data-theme="christmas"] .medication-details summary{color:#963562}
+html[data-theme="christmas"] .tag{background:#f8e2ef;color:#90325f}
+html[data-theme="christmas"] .profile-cover{background:linear-gradient(110deg,#d8f0f4,#e8c5e6)}
+html[data-theme="christmas"] #toast{background:#8d3165}
+.theme-preview-christmas{background:linear-gradient(135deg,#d6f0f5,#f7cde2 55%,#ddcff5);color:#a23471}.theme-preview-christmas span:nth-child(2){color:#cb528b}
+html[data-theme="christmas"] .theme-option.selected{border-color:#a23471;background:#fff7fb}html[data-theme="christmas"] .theme-check{background:#a23471}
+.snowfall{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}.snowflake{position:absolute;left:var(--x);top:-12px;width:var(--size);height:var(--size);border-radius:50%;background:#fff;box-shadow:0 0 4px #fff;animation:snow-fall var(--duration) linear var(--delay) infinite;will-change:transform}
+@keyframes snow-fall{from{transform:translate3d(0,-10px,0)}to{transform:translate3d(var(--drift),calc(100vh + 20px),0)}}
+.snowfall.gust-left{animation:snow-gust-left 2.2s ease-out}.snowfall.gust-right{animation:snow-gust-right 2.2s ease-out}
+@keyframes snow-gust-left{from{transform:translateX(9vw)}to{transform:translateX(0)}}@keyframes snow-gust-right{from{transform:translateX(-9vw)}to{transform:translateX(0)}}
+@media(max-width:700px){html[data-theme="christmas"] .nav-item.active{box-shadow:inset 0 -3px #d35492}}
+@media(prefers-reduced-motion:reduce){.snowfall{display:none}}
