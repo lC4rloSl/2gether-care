@@ -182,7 +182,7 @@ service cloud.firestore {
     match /messages/{messageId} {
       allow read: if isMember() && request.auth.uid in resource.data.participants;
       allow create: if isMember()
-        && request.resource.data.keys().hasOnly(['senderUid', 'recipientUid', 'participants', 'text', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['senderUid', 'recipientUid', 'participants', 'text', 'createdAt', 'replyTo'])
         && request.resource.data.senderUid == request.auth.uid
         && request.resource.data.recipientUid is string
         && request.resource.data.recipientUid != request.auth.uid
@@ -191,7 +191,15 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 4000
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && (!('replyTo' in request.resource.data) || (
+          request.resource.data.replyTo is string
+          && request.resource.data.replyTo.size() > 0
+          && request.resource.data.replyTo.size() <= 1500
+          && exists(/databases/$(database)/documents/messages/$(request.resource.data.replyTo))
+          && request.auth.uid in get(/databases/$(database)/documents/messages/$(request.resource.data.replyTo)).data.participants
+          && request.resource.data.recipientUid in get(/databases/$(database)/documents/messages/$(request.resource.data.replyTo)).data.participants
+        ));
       allow update, delete: if false;
     }
   }
