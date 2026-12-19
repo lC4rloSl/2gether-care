@@ -9,5 +9,5 @@ export const firebaseConfig = {
   measurementId: "G-PYYP4BWYK2"
 };
 
-// Enable only after creating the bucket, publishing storage.rules, and configuring CORS.
-export const photoUploadsEnabled = false;
+// Requires Firebase Storage and the published Storage and Firestore access rules.
+export const photoUploadsEnabled = true;

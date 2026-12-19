@@ -1,4 +1,4 @@
-import { firebaseConfig, photoUploadsEnabled } from './firebase-config.js';
+import { firebaseConfig, photoUploadsEnabled } from './firebase-config.js?v=photos-enabled-1';
 
 const $ = s => document.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,6 +17,8 @@ const sorted = list => [...list].sort((a,b) => (b.recordedAt || '').localeCompar
 const byType = type => sorted(entries.filter(e => e.type === type));
 const displayName = () => user?.displayName || user?.email || localStorage.getItem('maria-name') || 'Caregiver';
 const isReady = () => !firebaseConfig || (!!user && approved);
+const initials = () => { const name=displayName().trim(); if(name.includes('@'))return name[0].toUpperCase(); return name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase(); };
+const avatarMarkup = () => profilePhotoUrl ? `<img src="${esc(profilePhotoUrl)}" alt="">` : esc(initials());
 function toast(message){ const el=$('#toast'); el.textContent=message; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),3000); }
 function setPage(next){location.href = next === 'dashboard' ? 'index.html' : next + '.html'}
 function heading(title,subtitle,button=''){return `<div class="page-heading"><div><div class="eyebrow">MARIA'S CARE JOURNAL</div><h1>${title}</h1><p>${subtitle}</p></div>${button}</div>`}
@@ -48,7 +50,13 @@ function dashboard(){
  <div class="section-title"><div><h2>Care, at a glance</h2><p>Stay connected to the daily routine</p></div></div><div class="grid"><div class="panel"><div class="panel-head"><div><h3>Recent activity</h3><p>The latest updates from the care team</p></div><button class="text-button" data-page="history">View all →</button></div>${list(sorted(entries.filter(e=>e.type!=='medication')).slice(0,4))}</div><div class="panel"><div class="panel-head"><div><h3>Medication routine</h3><p>Scheduled medications</p></div><button class="text-button" data-page="medications">View all →</button></div>${list(meds.slice(0,4),'No medications added yet.')}</div></div>`;
 }
 function render(){
- $('#user-name').textContent=displayName(); $('#avatar').innerHTML=profilePhotoUrl?`<img src="${esc(profilePhotoUrl)}" alt="">`:esc(displayName()[0].toUpperCase());
+ $('#user-name').textContent=displayName(); $('#avatar').innerHTML=avatarMarkup();
+ const mobileAvatar=$('#mobile-avatar'); if(mobileAvatar) mobileAvatar.innerHTML=avatarMarkup();
+ const menuAvatar=$('#menu-avatar'); if(menuAvatar)menuAvatar.innerHTML=avatarMarkup();
+ const menuName=$('#menu-name'); if(menuName)menuName.textContent=displayName();
+ const menuEmail=$('#menu-email'); if(menuEmail)menuEmail.textContent=user?.email || (firebaseConfig?'Sign in to your account':'Local demo');
+ document.querySelectorAll('[data-account-signed-in]').forEach(el=>el.hidden=!user);
+ const menuSignin=$('#menu-signin');if(menuSignin)menuSignin.hidden=!firebaseConfig||!!user;
  $('#storage-label').textContent=firebaseConfig?(user?'Shared care team':'Sign in required'):'This browser only';
  $('#mode-label').textContent=firebaseConfig?(user?'Team sync':'Signed out'):'Local demo';
  document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
@@ -66,7 +74,8 @@ function render(){
 }
 function profilePage(){
  if(!user && firebaseConfig) return heading('Profile','Your account details.')+'<div class="panel"><p>Sign in to view your profile.</p><button class="button button-dark" data-add="signin">Sign in</button></div>';
- return heading('Your profile','Your care team identity.', '<button class="button button-dark small" data-add="profile">Edit name</button>')+`<div class="settings-block"><div class="panel profile-card"><div class="profile-large">${profilePhotoUrl?`<img src="${esc(profilePhotoUrl)}" alt="">`:esc(displayName().slice(0,1).toUpperCase())}</div><div><h3>${esc(displayName())}</h3><p>${esc(user?.email || 'Local demo')}</p></div></div><div class="panel"><h3>Profile photo</h3><p>Your photo is visible to approved members of the care team.</p>${user?photoUploadsEnabled?'<form data-form="profile-photo"><div class="field"><label for="profile-photo">Choose a photo</label><input id="profile-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">JPEG, PNG or WebP · up to 5 MB</span></div><div class="modal-actions"><button class="button button-dark">Upload photo</button></div></form>':'<div class="note-box">Photo storage is not set up yet.</div>':''}</div><div class="panel"><h3>Account</h3><p>Your name is shown with the entries and messages you create.</p><div class="toolbar">${user?'<button class="button button-outline" id="reset-password">Password &amp; security</button><button class="button button-outline" id="sign-out">Sign out</button>':''}</div></div></div>`;
+ const photoControl=user ? (photoUploadsEnabled ? `<form data-form="profile-photo"><div class="field"><label for="profile-photo">Choose a photo</label><input id="profile-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">JPEG, PNG or WebP · up to 5 MB</span></div><div class="modal-actions"><button class="button button-dark">Upload photo</button></div></form>` : '<div class="note-box">Photo storage is not set up yet.</div>') : '<div class="note-box">Profile photos are available when shared storage is set up.</div>';
+ return `<div class="profile-page"><button class="text-button profile-back" data-page="dashboard">← &nbsp; Back to your workspace</button><div class="profile-cover"><button class="profile-edit" data-add="profile" aria-label="Edit profile">✎</button></div><div class="profile-identity"><div class="profile-large">${avatarMarkup()}</div><div class="profile-identity-text"><div class="eyebrow">CARE TEAM MEMBER</div><h1>${esc(displayName())}</h1><p>${esc(user?.email || 'Local demo')}</p><button class="button button-outline small" data-add="profile">✎ &nbsp; Edit profile</button></div></div><div class="profile-tabs"><span>Overview</span></div><div class="profile-sections"><div class="panel"><h3>Profile details</h3><div class="profile-detail"><span>Name</span><strong>${esc(displayName())}</strong></div><div class="profile-detail"><span>Email</span><strong>${esc(user?.email || 'Not available in demo mode')}</strong></div><p class="hint">Your email is managed by your sign-in provider.</p></div><div class="panel"><h3>Profile photo</h3><p class="hint">Your photo is visible to approved care team members.</p>${photoControl}</div></div>${user?'<div class="profile-footer"><button class="button button-outline small" data-password-reset>Password &amp; security</button> <button class="button button-outline small" data-sign-out>Sign out</button></div>':''}</div>`;
 }
 function messagesPage(){
  if(!user || !approved) return heading('Messages','Private conversations with your care team.')+'<div class="panel"><div class="empty">Sign in with an approved account to use messages.</div></div>';
@@ -114,6 +123,8 @@ async function save(data){
  $('#modal-root').innerHTML='';render();toast('Saved to the care journal');
 }
 document.addEventListener('click',async e=>{
+ const trigger=e.target.closest('[data-account-toggle]');const menu=$('#account-menu');if(trigger){menu.hidden=!menu.hidden;document.querySelectorAll('[data-account-toggle]').forEach(el=>el.setAttribute('aria-expanded',String(!menu.hidden)));return}
+ if(menu && !menu.hidden && !e.target.closest('#account-menu')){menu.hidden=true;document.querySelectorAll('[data-account-toggle]').forEach(el=>el.setAttribute('aria-expanded','false'))}
  const p=e.target.closest('[data-page]'); if(p){setPage(p.dataset.page);return}
  const add=e.target.closest('[data-add]');if(add){openForm(add.dataset.add);return}
  const photo=e.target.closest('[data-photos]');if(photo){await showPhotos(photo.dataset.photos);return}
@@ -122,8 +133,8 @@ document.addEventListener('click',async e=>{
  const f=e.target.closest('[data-filter]');if(f){filter=f.dataset.filter;render();return}
  if(e.target.closest('[data-close]')||e.target.classList.contains('modal-overlay')){photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$('#modal-root').innerHTML='';return}
  if(e.target.id==='quick-add'){openForm('quick');return}
- if(e.target.id==='reset-password'){if(!user?.email){toast('No email is available for this account.');return}try{await authApi.sendPasswordResetEmail(auth,user.email);toast('Password reset email requested. Check your inbox.')}catch(err){toast('Could not send a reset email. Please try again.')}return}
- if(e.target.id==='sign-out'){await authApi.signOut(auth);return}
+ if(e.target.id==='reset-password'||e.target.closest('[data-password-reset]')){if(!user?.email){toast('No email is available for this account.');return}try{await authApi.sendPasswordResetEmail(auth,user.email);toast('Password reset email requested. Check your inbox.')}catch(err){toast('Could not send a reset email. Please try again.')}return}
+ if(e.target.id==='sign-out'||e.target.closest('[data-sign-out]')){if(menu)menu.hidden=true;if(authApi&&auth)await authApi.signOut(auth);return}
  if(e.target.id==='google-signin'){try{await authApi.signInWithPopup(auth,new authApi.GoogleAuthProvider());$('#modal-root').innerHTML='';toast('Signed in')}catch(err){toast(err.message||'Google sign-in failed')}return}
  if(e.target.id==='lookup'){
   const name=$('#f-name').value.trim(), status=$('#lookup-status');if(!name){status.textContent='Enter a medication name first.';return}
@@ -148,7 +159,7 @@ document.addEventListener('submit',async e=>{
   await save({type:kind,...values});
  }catch(err){toast(err.message||'Could not save. Please try again.')}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal-root').innerHTML=''});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal-root').innerHTML='';const menu=$('#account-menu');if(menu)menu.hidden=true;document.querySelectorAll('[data-account-toggle]').forEach(el=>el.setAttribute('aria-expanded','false'))}});
 $('#top-date').textContent=new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 render();
 if(firebaseConfig){
