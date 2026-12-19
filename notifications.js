@@ -11,12 +11,14 @@ export function createNotifications({ app, auth, fs, publicKey }) {
   function render(){
     const count=notes.filter(item=>!item.read).length;
     const badge=$('#notification-count');if(badge){badge.hidden=!count;badge.textContent=count>99?'99+':String(count)}
-    const body=$('#notification-content');if(!body)return;
+    const bellBody=$('#notification-content'),settingsBody=$('#settings-notification-content');if(!bellBody&&!settingsBody)return;
     const enabled=member && supported() && Notification.permission==='granted' && localStorage.getItem('2gether-push-user')===member.uid;
     const iphone=/iPad|iPhone|iPod/.test(navigator.userAgent||'');
     const status=!preferences.enabled?'Notifications are turned off for your account.':!publicKey?'Phone notifications need setup.':!supported()?(iphone?'On iPhone, add 2gether to the Home Screen and open it from there to enable alerts.':'This browser does not support phone notifications.'):enabled?'Phone notifications are on for this device.':'Enable alerts on this device to receive notifications.';
     const setting=(key,label)=>`<label class="notification-setting"><span>${label}</span><input type="checkbox" data-notification-setting="${key}" ${preferences[key]?'checked':''} ${!settingsReady||(key!=='enabled'&&!preferences.enabled)?'disabled':''}></label>`;
-    body.innerHTML=`<div class="notification-actions"><p>${escape(status)}</p>${publicKey && supported() && !enabled ? '<button class="button button-dark small" id="enable-push">Enable notifications</button>' : ''}${enabled?'<button class="text-button" id="disable-push">Turn off on this device</button>':''}</div><div class="notification-preferences"><strong>Notification preferences</strong>${setting('enabled','All notifications')}${setting('messages','Messages')}${setting('care','Care journal updates')}${setting('medication','Medication reminders')}${setting('missed','Missed recordings')}<p class="notification-reminder-note">Medication reminders follow the care team’s settings and scheduled Pacific times.</p></div><div class="notification-list">${notes.length?notes.map(item=>`<div class="notification-row ${item.read?'':'unread'}"><div class="notification-dot"></div><div><strong>${item.kind==='message'?'New message':item.kind==='medication'?'Medication reminder':item.kind==='missed'?'Recording not logged':'Care journal update'}</strong>${item.kind==='missed'&&item.label?`<small>${escape(item.label)}</small>`:''}<small>${item.createdAt?.toDate?escape(item.createdAt.toDate().toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'Just now'}</small></div><button class="text-button" data-notification-open="${item.kind==='message'?'messages':item.kind==='medication'?'medications':item.kind==='missed'&&['vitals','medications','nutrition'].includes(item.target)?item.target:'history'}">View</button></div>`).join(''):'<div class="empty">No notifications yet.</div>'}</div>${count?'<div class="notification-footer"><button class="text-button" id="mark-notifications-read">Mark all as read</button></div>':''}`;
+    const markup=`<div class="notification-actions"><p>${escape(status)}</p>${publicKey && supported() && !enabled ? '<button class="button button-dark small" data-enable-push>Enable notifications</button>' : ''}${enabled?'<button class="text-button" data-disable-push>Turn off on this device</button>':''}</div><div class="notification-preferences"><strong>Notification preferences</strong>${setting('enabled','All notifications')}${setting('messages','Messages')}${setting('care','Care journal updates')}${setting('medication','Medication reminders')}${setting('missed','Missed recordings')}<p class="notification-reminder-note">Medication reminders follow the care team’s settings and scheduled Pacific times.</p></div><div class="notification-list">${notes.length?notes.map(item=>`<div class="notification-row ${item.read?'':'unread'}"><div class="notification-dot"></div><div><strong>${item.kind==='message'?'New message':item.kind==='medication'?'Medication reminder':item.kind==='missed'?'Recording not logged':'Care journal update'}</strong>${item.kind==='missed'&&item.label?`<small>${escape(item.label)}</small>`:''}<small>${item.createdAt?.toDate?escape(item.createdAt.toDate().toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'Just now'}</small></div><button class="text-button" data-notification-open="${item.kind==='message'?'messages':item.kind==='medication'?'medications':item.kind==='missed'&&['vitals','medications','nutrition'].includes(item.target)?item.target:'history'}">View</button></div>`).join(''):'<div class="empty">No notifications yet.</div>'}</div>${count?'<div class="notification-footer"><button class="text-button" data-mark-notifications-read>Mark all as read</button></div>':''}`;
+    if(bellBody)bellBody.innerHTML=markup+'<div class="notification-manage"><a href="settings.html?section=notifications">Manage notifications <span aria-hidden="true">›</span></a></div>';
+    if(settingsBody)settingsBody.innerHTML=markup;
   }
   async function messagingModule(){
     if(messagingApi)return messagingApi;
@@ -71,9 +73,9 @@ export function createNotifications({ app, auth, fs, publicKey }) {
     const bell=event.target.closest('#notification-bell'),menu=$('#notification-menu');
     if(bell){menu.hidden=!menu.hidden;bell.setAttribute('aria-expanded',String(!menu.hidden));if(!menu.hidden)render();return}
     if(menu&&!menu.hidden&&!event.target.closest('#notification-menu')){menu.hidden=true;$('#notification-bell')?.setAttribute('aria-expanded','false')}
-    if(event.target.closest('#enable-push')){await enable();return}
-    if(event.target.closest('#disable-push')){await disable();toast('Notifications turned off on this device.');return}
-    if(event.target.closest('#mark-notifications-read')){
+    if(event.target.closest('[data-enable-push]')){await enable();return}
+    if(event.target.closest('[data-disable-push]')){await disable();toast('Notifications turned off on this device.');return}
+    if(event.target.closest('[data-mark-notifications-read]')){
       if(!member)return;const batch=fs.writeBatch(fs.getFirestore(app));notes.filter(note=>!note.read).forEach(note=>batch.update(fs.doc(fs.getFirestore(app),'notifications',member.uid,'items',note.id),{read:true}));
       try{await batch.commit()}catch{toast('Could not update notifications.')}return;
     }
@@ -81,5 +83,5 @@ export function createNotifications({ app, auth, fs, publicKey }) {
   });
   document.addEventListener('change',async event=>{const key=event.target.dataset.notificationSetting;if(!key||!member||!settingsReady||!Object.hasOwn(defaults(),key))return;const uid=member.uid,current=generation,next={...preferences,[key]:event.target.checked};preferences=next;render();try{await fs.setDoc(fs.doc(fs.getFirestore(app),'notificationSettings',uid),next)}catch{if(current===generation){settingsReady=false;render();toast('Could not save notification preferences.')}}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){const menu=$('#notification-menu');if(menu)menu.hidden=true;$('#notification-bell')?.setAttribute('aria-expanded','false')}});
-  return { setMember, clear, disable };
+  return { setMember, clear, disable, refresh: render };
 }
