@@ -5,6 +5,32 @@ service firebase.storage {
       return request.auth != null && firestore.exists(
         /databases/(default)/documents/members/$(request.auth.uid));
     }
+    match /messagePhotos/{messageId}/{senderUid}/{recipientUid} {
+      allow get: if isMember() && request.auth.uid in [senderUid, recipientUid]
+        && firestore.exists(/databases/(default)/documents/messages/$(messageId))
+        && firestore.get(/databases/(default)/documents/messages/$(messageId)).data.senderUid == senderUid
+        && firestore.get(/databases/(default)/documents/messages/$(messageId)).data.recipientUid == recipientUid
+        && firestore.get(/databases/(default)/documents/messages/$(messageId)).data.photoPath == 'messagePhotos/' + messageId + '/' + senderUid + '/' + recipientUid;
+      allow create: if isMember() && request.auth.uid == senderUid && senderUid != recipientUid
+        && firestore.exists(/databases/(default)/documents/members/$(recipientUid))
+        && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
+      allow delete: if isMember() && request.auth.uid == senderUid
+        && !firestore.exists(/databases/(default)/documents/messages/$(messageId));
+      allow update, list: if false;
+    }
+    match /teamMessagePhotos/{messageId}/{senderUid} {
+      allow get: if isMember()
+        && firestore.exists(/databases/(default)/documents/teamMessages/$(messageId))
+        && firestore.get(/databases/(default)/documents/teamMessages/$(messageId)).data.senderUid == senderUid
+        && firestore.get(/databases/(default)/documents/teamMessages/$(messageId)).data.photoPath == 'teamMessagePhotos/' + messageId + '/' + senderUid;
+      allow create: if isMember() && request.auth.uid == senderUid
+        && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
+      allow delete: if isMember() && request.auth.uid == senderUid
+        && !firestore.exists(/databases/(default)/documents/teamMessages/$(messageId));
+      allow update, list: if false;
+    }
     match /profilePhotos/{profileUid}/current {
       allow get: if isMember();
       allow create, update: if isMember() && request.auth.uid == profileUid

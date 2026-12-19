@@ -14,4 +14,10 @@
   <symbol id="bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
   <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16.5-.6 4.1 4.1-.6L19 8.5l-3.5-3.5L4 16.5ZM14 6.5 17.5 10M13 20h7"/></symbol>
   <symbol id="arrow-up-right" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></symbol>
+  <symbol id="reply" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5v-3h3c4.4 0 6.5 1.8 8 5-.2-6.5-2.8-9-8-9H9V7Z"/></symbol>
+  <symbol id="smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c1 1.5 2.3 2.3 4 2.3s3-.8 4-2.3M8.7 9.5h.1M15.2 9.5h.1"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M12 20V4M5.5 10.5 12 4l6.5 6.5"/></symbol>
+  <symbol id="chevron-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M20.1 5.5a5 5 0 0 0-7.1 0L12 6.6l-1.1-1.1a5 5 0 0 0-7.1 7.1L12 20l8.1-7.4a5 5 0 0 0 0-7.1Z"/></symbol>
+  <symbol id="photo" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4.5 17 4-4 3 3 3.5-4 4.5 5"/></symbol>
 </svg>

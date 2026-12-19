@@ -183,10 +183,11 @@ service cloud.firestore {
     match /teamMessages/{messageId} {
       allow read: if isMember();
       allow create: if isMember()
-        && request.resource.data.keys().hasOnly(['senderUid', 'text', 'createdAt', 'replyTo'])
+        && request.resource.data.keys().hasOnly(['senderUid', 'text', 'createdAt', 'replyTo', 'photoPath', 'photoType'])
         && request.resource.data.senderUid == request.auth.uid
         && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
+        && (request.resource.data.text.size() > 0 || 'photoPath' in request.resource.data)
+        && (('photoPath' in request.resource.data && 'photoType' in request.resource.data && request.resource.data.photoPath == 'teamMessagePhotos/' + messageId + '/' + request.auth.uid && request.resource.data.photoType in ['image/jpeg', 'image/png', 'image/webp']) || (!('photoPath' in request.resource.data) && !('photoType' in request.resource.data)))
         && request.resource.data.text.size() <= 4000
         && request.resource.data.createdAt == request.time
         && (!('replyTo' in request.resource.data) || (
@@ -200,14 +201,15 @@ service cloud.firestore {
     match /messages/{messageId} {
       allow read: if isMember() && request.auth.uid in resource.data.participants;
       allow create: if isMember()
-        && request.resource.data.keys().hasOnly(['senderUid', 'recipientUid', 'participants', 'text', 'createdAt', 'replyTo'])
+        && request.resource.data.keys().hasOnly(['senderUid', 'recipientUid', 'participants', 'text', 'createdAt', 'replyTo', 'photoPath', 'photoType'])
         && request.resource.data.senderUid == request.auth.uid
         && request.resource.data.recipientUid is string
         && request.resource.data.recipientUid != request.auth.uid
         && exists(/databases/$(database)/documents/members/$(request.resource.data.recipientUid))
         && request.resource.data.participants == [request.auth.uid, request.resource.data.recipientUid]
         && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
+        && (request.resource.data.text.size() > 0 || 'photoPath' in request.resource.data)
+        && (('photoPath' in request.resource.data && 'photoType' in request.resource.data && request.resource.data.photoPath == 'messagePhotos/' + messageId + '/' + request.auth.uid + '/' + request.resource.data.recipientUid && request.resource.data.photoType in ['image/jpeg', 'image/png', 'image/webp']) || (!('photoPath' in request.resource.data) && !('photoType' in request.resource.data)))
         && request.resource.data.text.size() <= 4000
         && request.resource.data.createdAt == request.time
         && (!('replyTo' in request.resource.data) || (
