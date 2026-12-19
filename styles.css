@@ -268,3 +268,6 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 
 /* Make reply controls easy to find on touch screens. */
 .chat-reply{font-size:12px;font-weight:700;color:#28649d;background:#edf4fb;border-radius:12px;min-height:28px;padding:4px 10px}.chat-sender{font-size:12px;font-weight:700;color:#687589;margin:0 0 4px 4px}.group-avatar{background:linear-gradient(145deg,#d66b9d,#a9508f)}
+
+/* Show the message a reply refers to above its bubble. */
+.reply-reference{display:grid;gap:3px;max-width:100%;margin:0 0 5px 8px;padding:7px 10px;border:0;border-left:3px solid #8da8c9;border-radius:6px;background:#edf2f7;color:#40546a;text-align:left;font-size:12px;cursor:pointer}.reply-reference strong{color:#315e8a}.reply-reference span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}.reply-reference:disabled{cursor:default;opacity:.8}.chat-outgoing .reply-reference{margin:0 8px 5px 0}.chat-reply{min-height:34px;padding:6px 10px;font-size:12px}.chat-highlight .chat-bubble{animation:chat-highlight 1.8s ease-out}@keyframes chat-highlight{0%,35%{box-shadow:0 0 0 4px #89bffb}100%{box-shadow:0 0 0 0 transparent}}@media(prefers-reduced-motion:reduce){.chat-highlight .chat-bubble{animation:none;outline:3px solid #89bffb}}
