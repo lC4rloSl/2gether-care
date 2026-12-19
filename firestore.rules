@@ -154,6 +154,10 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
+    match /missedCare/{slotId} {
+      allow read: if isMember();
+      allow write: if false;
+    }
     match /nutritionTemplates/{templateId} {
       allow read: if isMember();
       allow create: if isMember()
