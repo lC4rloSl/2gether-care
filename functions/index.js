@@ -155,6 +155,11 @@ async function sendToCareTeam(kind, id, details) {
   await Promise.all(members.docs.map(member => notifyMember(member.id, kind, id, details)));
 }
 function alertMinutes(value, fallback) { return Number.isInteger(value) && value >= 0 && value <= 1440 ? value : fallback; }
+// Do not treat a newly changed schedule as if it was in effect in the past.
+function scheduleWasEffective(medicine, instant) {
+  const changed = medicine.scheduleChangedAt;
+  return !changed || (typeof changed.toDate === 'function' && changed.toDate() <= instant);
+}
 async function checkMissedRecordings(scheduled, config) {
   const db = getFirestore();
   const enabledSince = config.enabledSince?.toDate?.();
@@ -179,7 +184,7 @@ async function checkMissedRecordings(scheduled, config) {
   if (medicineDue >= enabledSince) {
     const due = pacificParts(medicineDue);
     const matches = await db.collection('entries').where('times', 'array-contains', due.time).get();
-    const medications = matches.docs.filter(doc => doc.data().type === 'medication' && (!doc.data().recordedAt || doc.data().recordedAt <= medicineDue.toISOString()));
+    const medications = matches.docs.filter(doc => doc.data().type === 'medication' && scheduleWasEffective(doc.data(), medicineDue) && (!doc.data().recordedAt || doc.data().recordedAt <= medicineDue.toISOString()));
     for (const medicine of medications) {
       const [pause, status] = await Promise.all([
         db.doc(`medicationReminderSettings/${medicine.id}`).get(),
@@ -217,7 +222,7 @@ async function sendUpcomingMedication(scheduled, config) {
   const db = getFirestore();
   // The array index narrows the read to medications due at this time.
   const entries = await db.collection('entries').where('times', 'array-contains', time).get();
-  const candidates = entries.docs.filter(doc => doc.data().type === 'medication');
+  const candidates = entries.docs.filter(doc => doc.data().type === 'medication' && scheduleWasEffective(doc.data(), scheduled));
   const [settings, statuses] = await Promise.all([
     Promise.all(candidates.map(doc => db.doc(`medicationReminderSettings/${doc.id}`).get())),
     Promise.all(candidates.map(doc => db.doc(`medicationStatuses/${doc.id}`).get()))

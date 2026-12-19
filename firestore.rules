@@ -5,6 +5,33 @@ service cloud.firestore {
       return request.auth != null
         && exists(/databases/$(database)/documents/members/$(request.auth.uid));
     }
+    function validSchedule(times) {
+      return times is list && times.size() > 0 && times.size() <= 24 && times.toSet().size() == times.size()
+        && (times.size() <= 0 || (times[0] is string && times[0].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 1 || (times[1] is string && times[1].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 2 || (times[2] is string && times[2].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 3 || (times[3] is string && times[3].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 4 || (times[4] is string && times[4].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 5 || (times[5] is string && times[5].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 6 || (times[6] is string && times[6].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 7 || (times[7] is string && times[7].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 8 || (times[8] is string && times[8].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 9 || (times[9] is string && times[9].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 10 || (times[10] is string && times[10].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 11 || (times[11] is string && times[11].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 12 || (times[12] is string && times[12].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 13 || (times[13] is string && times[13].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 14 || (times[14] is string && times[14].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 15 || (times[15] is string && times[15].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 16 || (times[16] is string && times[16].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 17 || (times[17] is string && times[17].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 18 || (times[18] is string && times[18].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 19 || (times[19] is string && times[19].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 20 || (times[20] is string && times[20].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 21 || (times[21] is string && times[21].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 22 || (times[22] is string && times[22].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (times.size() <= 23 || (times[23] is string && times[23].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')));
+    }
     match /members/{memberId} {
       allow read: if request.auth != null && request.auth.uid == memberId;
       allow write: if false;
@@ -25,7 +52,7 @@ service cloud.firestore {
       allow create: if isMember()
         && request.resource.data.id == entryId
         && request.resource.data.recordedByUid == request.auth.uid
-        && request.resource.data.type in ['vitals', 'nutrition', 'medication', 'given', 'medication_status', 'refusal', 'shower']
+        && request.resource.data.type in ['vitals', 'nutrition', 'medication', 'given', 'medication_status', 'medication_schedule', 'refusal', 'shower']
         && (request.resource.data.type != 'shower' || (
           request.resource.data.keys().hasOnly(['id', 'type', 'occurredAt', 'notes', 'recordedAt', 'recordedBy', 'recordedByUid'])
           && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000
@@ -49,6 +76,19 @@ service cloud.firestore {
             || (request.resource.data.occurredTimestamp is timestamp
               && request.resource.data.occurredTimestamp <= get(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.changedAt))
         ))
+        && (request.resource.data.type != 'medication_schedule' || (
+          request.resource.data.keys().hasOnly(['id', 'type', 'medicationId', 'name', 'oldTimes', 'newTimes', 'recordedAt', 'recordedBy', 'recordedByUid'])
+          && request.resource.data.medicationId is string
+          && request.resource.data.recordedAt is string
+          && request.resource.data.recordedBy is string && request.resource.data.recordedBy.size() > 0 && request.resource.data.recordedBy.size() <= 100
+          && get(/databases/$(database)/documents/entries/$(request.resource.data.medicationId)).data.type == 'medication'
+          && request.resource.data.name == get(/databases/$(database)/documents/entries/$(request.resource.data.medicationId)).data.name
+          && request.resource.data.oldTimes == get(/databases/$(database)/documents/entries/$(request.resource.data.medicationId)).data.times
+          && validSchedule(request.resource.data.newTimes)
+          && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.medicationId)).data.times == request.resource.data.newTimes
+          && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.medicationId)).data.scheduleChangeId == entryId
+          && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.medicationId)).data.scheduleChangedAt == request.time
+        ))
         && (request.resource.data.type != 'medication_status' || (
           request.resource.data.keys().hasOnly(['id', 'type', 'medicationId', 'name', 'status', 'notes', 'recordedAt', 'recordedBy', 'recordedByUid'])
           && request.resource.data.medicationId is string
@@ -60,7 +100,18 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.changeId == entryId
           && getAfter(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.changedByUid == request.auth.uid
         ));
-      allow update, delete: if false;
+      allow update: if isMember() && resource.data.type == 'medication'
+        && (!exists(/databases/$(database)/documents/medicationStatuses/$(entryId)) || get(/databases/$(database)/documents/medicationStatuses/$(entryId)).data.status == 'active')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['times', 'scheduleChangedAt', 'scheduleChangeId'])
+        && validSchedule(request.resource.data.times)
+        && request.resource.data.scheduleChangedAt == request.time
+        && request.resource.data.scheduleChangeId is string
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.scheduleChangeId)).data.type == 'medication_schedule'
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.scheduleChangeId)).data.medicationId == entryId
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.scheduleChangeId)).data.oldTimes == resource.data.times
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.scheduleChangeId)).data.newTimes == request.resource.data.times
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.scheduleChangeId)).data.recordedByUid == request.auth.uid;
+      allow delete: if false;
       match /photos/{photoId} {
         allow read: if isMember();
         allow create: if isMember()
