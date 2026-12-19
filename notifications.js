@@ -1,6 +1,6 @@
 // Private in-app activity and opt-in Web Push. Notification previews omit health data.
 export function createNotifications({ app, auth, fs, publicKey }) {
-  let member = null, stop = null, settingsStop = null, foregroundStop = null, notes = [], generation = 0, messagingApi = null, messaging = null;
+  let member = null, stop = null, historyStop = null, settingsStop = null, foregroundStop = null, notes = [], reminderHistory = null, historyError = false, generation = 0, messagingApi = null, messaging = null;
   const defaults = () => ({enabled:true,messages:true,care:true,medication:true,missed:true});
   let preferences=defaults(), settingsReady=false;
   const $ = selector => document.querySelector(selector);
@@ -11,7 +11,7 @@ export function createNotifications({ app, auth, fs, publicKey }) {
   function render(){
     const count=notes.filter(item=>!item.read).length;
     const badge=$('#notification-count');if(badge){badge.hidden=!count;badge.textContent=count>99?'99+':String(count)}
-    const bellBody=$('#notification-content'),settingsBody=$('#settings-notification-content');if(!bellBody&&!settingsBody)return;
+    const bellBody=$('#notification-content'),settingsBody=$('#settings-notification-content'),historyBody=$('#reminders-history-content');if(!bellBody&&!settingsBody&&!historyBody)return;
     const enabled=member && supported() && Notification.permission==='granted' && localStorage.getItem('2gether-push-user')===member.uid;
     const iphone=/iPad|iPhone|iPod/.test(navigator.userAgent||'');
     const status=!preferences.enabled?'Notifications are turned off for your account.':!publicKey?'Phone notifications need setup.':!supported()?(iphone?'On iPhone, add 2gether to the Home Screen and open it from there to enable alerts.':'This browser does not support phone notifications.'):enabled?'Phone notifications are on for this device.':'Enable alerts on this device to receive notifications.';
@@ -20,8 +20,9 @@ export function createNotifications({ app, auth, fs, publicKey }) {
     const preferencesMarkup=`<div class="notification-preferences"><strong>Notification preferences</strong>${setting('enabled','All notifications')}${setting('messages','Messages')}${setting('care','Care journal updates')}${setting('medication','Medication reminders')}${setting('missed','Missed recordings')}<p class="notification-reminder-note">Medication reminders follow the care team’s settings and scheduled Pacific times.</p><p class="notification-reminder-note">Sound and Lock Screen alerts follow your phone’s notification settings.</p></div>`;
     const listMarkup=`<div class="notification-list">${notes.length?notes.map(item=>`<div class="notification-row ${item.read?'':'unread'}"><div class="notification-dot"></div><div><strong>${item.kind==='message'?'New message':item.kind==='medication'?'Medication reminder':item.kind==='missed'?'Recording not logged':'Care journal update'}</strong>${item.kind==='missed'&&item.label?`<small>${escape(item.label)}</small>`:''}<small>${item.createdAt?.toDate?escape(item.createdAt.toDate().toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'Just now'}</small></div><button class="text-button" data-notification-open="${item.kind==='message'?'messages':item.kind==='medication'?'medications':item.kind==='missed'&&['vitals','medications','nutrition'].includes(item.target)?item.target:'history'}">View</button></div>`).join(''):'<div class="empty">No notifications yet.</div>'}</div>${count?'<div class="notification-footer"><button class="text-button" data-mark-notifications-read>Mark all as read</button></div>':''}`;
     const bellEnable=!enabled?`<div class="notification-actions"><p>${escape(status)}</p>${publicKey && supported()?'<button class="button button-dark small" data-enable-push>Enable notifications</button>':''}</div>`:'';
-    if(bellBody)bellBody.innerHTML=bellEnable+listMarkup+'<div class="notification-manage"><a href="settings.html?section=notifications">Manage notifications <span aria-hidden="true">›</span></a></div>';
+    if(bellBody)bellBody.innerHTML=bellEnable+listMarkup+'<div class="notification-manage"><a href="reminders.html">View all reminders <span aria-hidden="true">›</span></a></div><div class="notification-manage"><a href="settings.html?section=notifications">Manage notifications <span aria-hidden="true">›</span></a></div>';
     if(settingsBody)settingsBody.innerHTML=deviceControls+preferencesMarkup;
+    if(historyBody){const reminders=reminderHistory?.filter(item=>item.kind==='medication'||item.kind==='missed');historyBody.innerHTML=historyError?'<div class="empty">Could not load reminders. Check your connection and try again.</div>':!reminders?'<div class="empty">Loading reminders…</div>':reminders.length?reminders.map(item=>`<div class="notification-row ${item.read?'':'unread'}"><div class="notification-dot"></div><div><strong>${item.kind==='medication'?'Medication reminder':'Recording not logged'}</strong>${item.kind==='missed'&&item.label?`<small>${escape(item.label)}</small>`:''}<small>${item.createdAt?.toDate?escape(item.createdAt.toDate().toLocaleString([], {year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'Just now'}</small></div><button class="text-button" data-notification-open="${item.kind==='medication'?'medications':['vitals','medications','nutrition'].includes(item.target)?item.target:'history'}">View</button></div>`).join(''):'<div class="empty">No reminders yet.</div>'}
 
   }
   async function messagingModule(){
@@ -64,13 +65,14 @@ export function createNotifications({ app, auth, fs, publicKey }) {
     await Promise.race([Promise.allSettled([removeRecord,removeSubscription]),new Promise(resolve=>setTimeout(resolve,4000))]);
     if(foregroundStop){foregroundStop();foregroundStop=null}render();
   }
-  function clear(){generation++;if(stop){stop();stop=null}if(settingsStop){settingsStop();settingsStop=null}preferences=defaults();settingsReady=false;if(foregroundStop){foregroundStop();foregroundStop=null}member=null;notes=[];const menu=$('#notification-menu');if(menu)menu.hidden=true;const bell=$('#notification-bell');if(bell)bell.setAttribute('aria-expanded','false');render()}
+  function clear(){generation++;if(stop){stop();stop=null}if(historyStop){historyStop();historyStop=null}reminderHistory=null;historyError=false;if(settingsStop){settingsStop();settingsStop=null}preferences=defaults();settingsReady=false;if(foregroundStop){foregroundStop();foregroundStop=null}member=null;notes=[];const menu=$('#notification-menu');if(menu)menu.hidden=true;const bell=$('#notification-bell');if(bell)bell.setAttribute('aria-expanded','false');render()}
   function setMember(next){
     clear();if(!next)return;member=next;const current=generation;
     const previous=localStorage.getItem('2gether-push-user');if(previous && previous!==next.uid){localStorage.removeItem('2gether-push-user');messagingModule().then(api=>api.deleteToken(messaging)).catch(()=>{})}
     settingsStop=fs.onSnapshot(fs.doc(fs.getFirestore(app),'notificationSettings',next.uid),snapshot=>{if(current!==generation)return;preferences={...defaults(),...(snapshot.exists()?snapshot.data():{})};settingsReady=true;render()},()=>{if(current===generation){settingsReady=false;render();toast('Could not load notification preferences.')}});
     const query=fs.query(fs.collection(fs.getFirestore(app),'notifications',next.uid,'items'),fs.orderBy('createdAt','desc'),fs.limit(50));
     stop=fs.onSnapshot(query,snapshot=>{if(current!==generation)return;notes=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));render()},()=>{if(current===generation)toast('Could not load notifications.')});
+    if(location.pathname.split('/').pop()==='reminders.html'){const historyQuery=fs.query(fs.collection(fs.getFirestore(app),'notifications',next.uid,'items'),fs.orderBy('createdAt','desc'));historyStop=fs.onSnapshot(historyQuery,snapshot=>{if(current!==generation)return;reminderHistory=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));historyError=false;render()},()=>{if(current!==generation)return;historyError=true;render()})}
     if(supported()&&Notification.permission==='granted'&&localStorage.getItem('2gether-push-user')===next.uid)listenForeground();render();
   }
   document.addEventListener('click',async event=>{

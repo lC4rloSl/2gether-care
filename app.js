@@ -13,7 +13,7 @@ const uid = () => crypto.randomUUID();
 const lineIcon = name => `<svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="icons.svg?v=chat-icons-13#${name}"></use></svg>`;
 const localKey = 'maria-care-journal-v1';
 let entries = firebaseConfig ? [] : JSON.parse(localStorage.getItem(localKey) || '[]');
-let page = ({'index.html':'dashboard','vitals.html':'vitals','nutrition.html':'nutrition','medications.html':'medications','history.html':'history','settings.html':'settings','profile.html':'profile','messages.html':'messages'}[location.pathname.split('/').pop()] || 'dashboard'), filter = 'All', user = null, db = null, auth = null, fs = null, authApi = null, unsub = null;
+let page = ({'index.html':'dashboard','vitals.html':'vitals','nutrition.html':'nutrition','medications.html':'medications','history.html':'history','reminders.html':'reminders','settings.html':'settings','profile.html':'profile','messages.html':'messages'}[location.pathname.split('/').pop()] || 'dashboard'), filter = 'All', user = null, db = null, auth = null, fs = null, authApi = null, unsub = null;
 const requestedSettingsSection = new URLSearchParams(location.search || '').get('section');
 const settingsSection = ['team','missed','feeding','notifications','theme','account','privacy'].includes(requestedSettingsSection) ? requestedSettingsSection : '';
 const themeKey = '2gether-theme';
@@ -160,6 +160,7 @@ function render(){
  if(page==='vitals') html=heading('Vitals','Record AM and PM blood pressure in all three positions.',`<div class="toolbar"><button class="button button-outline small" data-add="refusal">Record refusal</button>${action('Record vitals','vitals')}</div>`)+`<div class="note-box">Record readings in the order and timing recommended by Maria’s care team. Add symptoms or context in the notes.</div><div class="panel">${list(sorted(entries.filter(e=>e.type==='vitals'||(e.type==='refusal'&&e.category==='Vitals'))))}</div>`;
  if(page==='nutrition') html=heading('Nutrition','Keep track of tube feeds, supplements, and food by mouth.',`<div class="toolbar"><button class="button button-outline small" data-add="refusal">Record refusal</button>${action('Log nutrition','nutrition')}</div>`)+`<div class="tabs">${['All','G-tube','By mouth'].map(x=>`<button class="${filter===x?'active':''}" data-filter="${x}">${x}</button>`).join('')}</div><div class="panel">${list(sorted(entries.filter(e=>(e.type==='nutrition'&&(filter==='All'||e.route===filter))||(e.type==='refusal'&&e.category==='Nutrition'&&filter==='All'))))}</div>`;
  if(page==='medications') html=medicationsPage();
+ if(page==='reminders') html=heading('Reminder history','Medication reminders and missed-recording alerts already sent.')+'<div class="panel reminders-history"><div id="reminders-history-content"><div class="empty">Loading reminders…</div></div></div>';
  if(page==='history') html=heading('Activity log','A shared record of care and who recorded it.')+`<div class="panel">${list(sorted(entries))}</div>`;
  if(page==='profile') html=profilePage();
  if(page==='messages') html=messagesPage();
@@ -171,7 +172,7 @@ function render(){
  $('#content').innerHTML=html;
  if(page==='messages'){const thread=$('#message-thread'), input=$('#message-text');if(thread){if(messageScrollBottom||wasAtBottom)thread.scrollTop=thread.scrollHeight;else if(oldScroll!=null)thread.scrollTop=oldScroll;messageScrollBottom=false}if(messageFocus&&input){input.focus();input.setSelectionRange(messageFocus.start,messageFocus.end)}const search=$('#conversation-search');filterConversations();if(searchFocus&&search){search.focus();search.setSelectionRange(searchFocus.start,searchFocus.end)}loadMessagePhotos()}
  if(page==='settings' && settingsSection==='team' && user && approved && teamMembers===null && !teamLoading && !teamError)loadCareTeam();
- if(page==='settings' && settingsSection==='notifications')notifications?.refresh();
+ if((page==='settings' && settingsSection==='notifications')||page==='reminders')notifications?.refresh();
  const profileEmail=$('#profile-email'); if(profileEmail) profileEmail.textContent=user?.email || (firebaseConfig?'Sign in':'Local demo');
 }
 function clearMessagePhotos(){for(const url of messagePhotoUrls.values())URL.revokeObjectURL(url);messagePhotoUrls.clear();messagePhotoLoads.clear();messagePhotoErrors.clear();messagePhoto=null}
@@ -524,7 +525,7 @@ render();
 if(firebaseConfig){
  try{
   const [appApi,authModule,firestore,storageModule]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),photoUploadsEnabled?import('https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js'):Promise.resolve(null)]);
-  const app=appApi.initializeApp(firebaseConfig);authApi=authModule;fs=firestore;auth=authApi.getAuth(app);db=fs.getFirestore(app);if(storageModule){storageApi=storageModule;storage=storageApi.getStorage(app)}try{const module=await import('./notifications.js?v=menu-sound-16');notifications=module.createNotifications({app,auth,fs,publicKey:webPushPublicKey})}catch{console.warn('Notifications are unavailable.')}entries=[];render();
+  const app=appApi.initializeApp(firebaseConfig);authApi=authModule;fs=firestore;auth=authApi.getAuth(app);db=fs.getFirestore(app);if(storageModule){storageApi=storageModule;storage=storageApi.getStorage(app)}try{const module=await import('./notifications.js?v=reminder-history-21');notifications=module.createNotifications({app,auth,fs,publicKey:webPushPublicKey})}catch{console.warn('Notifications are unavailable.')}entries=[];render();
   authApi.onAuthStateChanged(auth,u=>{
    const epoch=++authEpoch;notifications?.clear();
    if(profilePhotoUrl)URL.revokeObjectURL(profilePhotoUrl);profilePhotoUrl=null;
