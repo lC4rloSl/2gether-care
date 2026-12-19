@@ -24,6 +24,7 @@ firebase.messaging().onBackgroundMessage(payload => {
   return self.registration.showNotification('2gether', {
     body: kind === 'message' ? 'You have a new message.' : kind === 'medication' ? 'A scheduled medication is coming up.' : kind === 'missed' ? 'A scheduled care recording needs review.' : 'A care journal update is available.',
     icon: '/branding/icon-192.png',
+    silent: false,
     data: { kind }
   });
 });
