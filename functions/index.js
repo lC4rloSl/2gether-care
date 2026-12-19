@@ -181,8 +181,11 @@ async function checkMissedRecordings(scheduled, config) {
     const matches = await db.collection('entries').where('times', 'array-contains', due.time).get();
     const medications = matches.docs.filter(doc => doc.data().type === 'medication' && (!doc.data().recordedAt || doc.data().recordedAt <= medicineDue.toISOString()));
     for (const medicine of medications) {
-      const pause = await db.doc(`medicationReminderSettings/${medicine.id}`).get();
-      if (pause.exists && pause.data().enabled === false) continue;
+      const [pause, status] = await Promise.all([
+        db.doc(`medicationReminderSettings/${medicine.id}`).get(),
+        db.doc(`medicationStatuses/${medicine.id}`).get()
+      ]);
+      if ((pause.exists && pause.data().enabled === false) || (status.exists && status.data().status !== 'active')) continue;
       const key = `medication_${medicine.id}_${due.day}_${due.compactTime}`;
       const logs = await db.collection('entries').where('doseKey', '==', key).get();
       const recorded = logs.docs.some(doc => { const item=doc.data(); return item.type==='given' && (!item.recordedAt || item.recordedAt <= scheduled.toISOString()); });
@@ -215,8 +218,14 @@ async function sendUpcomingMedication(scheduled, config) {
   // The array index narrows the read to medications due at this time.
   const entries = await db.collection('entries').where('times', 'array-contains', time).get();
   const candidates = entries.docs.filter(doc => doc.data().type === 'medication');
-  const settings = await Promise.all(candidates.map(doc => db.doc(`medicationReminderSettings/${doc.id}`).get()));
-  const medications = candidates.filter((doc, index) => !settings[index].exists || settings[index].data().enabled !== false);
+  const [settings, statuses] = await Promise.all([
+    Promise.all(candidates.map(doc => db.doc(`medicationReminderSettings/${doc.id}`).get())),
+    Promise.all(candidates.map(doc => db.doc(`medicationStatuses/${doc.id}`).get()))
+  ]);
+  const medications = candidates.filter((doc, index) =>
+    (!settings[index].exists || settings[index].data().enabled !== false)
+    && (!statuses[index].exists || statuses[index].data().status === 'active')
+  );
   if (!medications.length) return;
   const members = await db.collection('members').get();
   await Promise.all(medications.flatMap(medication => members.docs.map(member =>

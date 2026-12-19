@@ -28,6 +28,7 @@ Test with two approved accounts and an unapproved account before use. Verify tha
 - Every journal entry records the signed-in account's display name or email, UID, save time and event time. Event times and medication schedules display in the viewer's local time.
 - Blood pressure entries contain all three positions in one AM or PM check-in. Follow the care team's instructions for timing and technique.
 - Medication lookup uses the public openFDA drug-label API by name. Results may be missing, may refer to a different product, and must be verified by a clinician. The medication name is sent to openFDA when lookup is used; no patient name is sent.
+- Caregivers can mark a medication as no longer used or no longer prescribed, and reactivate it later. Status changes and optional notes are recorded in the activity log. Inactive medications remain visible with their history, but are excluded from future schedule reminders and missed-recording checks. Past administrations may still be recorded with an occurrence time before the status change. Reactivation retains any previous pause on schedule alerts.
 - There are no automated reminders, dose recommendations, or medical alerts. A schedule entry does not indicate that a dose was given; use **Log given** to record an administration.
 - Entries are append-only in the app. To correct an entry, add another entry with a note explaining the correction. Contact the Firebase project administrator for exceptional data maintenance.
 

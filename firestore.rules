@@ -25,7 +25,27 @@ service cloud.firestore {
       allow create: if isMember()
         && request.resource.data.id == entryId
         && request.resource.data.recordedByUid == request.auth.uid
-        && request.resource.data.type in ['vitals', 'nutrition', 'medication', 'given'];
+        && request.resource.data.type in ['vitals', 'nutrition', 'medication', 'given', 'medication_status']
+        && (request.resource.data.type != 'given' || (
+          request.resource.data.medicationId is string
+          && exists(/databases/$(database)/documents/entries/$(request.resource.data.medicationId))
+          && get(/databases/$(database)/documents/entries/$(request.resource.data.medicationId)).data.type == 'medication'
+          && (!exists(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId))
+            || get(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.status == 'active'
+            || (request.resource.data.occurredTimestamp is timestamp
+              && request.resource.data.occurredTimestamp <= get(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.changedAt))
+        ))
+        && (request.resource.data.type != 'medication_status' || (
+          request.resource.data.keys().hasOnly(['id', 'type', 'medicationId', 'name', 'status', 'notes', 'recordedAt', 'recordedBy', 'recordedByUid'])
+          && request.resource.data.medicationId is string
+          && request.resource.data.status in ['active', 'no_longer_using', 'no_longer_prescribed']
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000
+          && request.resource.data.recordedAt is string
+          && request.resource.data.name == get(/databases/$(database)/documents/entries/$(request.resource.data.medicationId)).data.name
+          && getAfter(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.status == request.resource.data.status
+          && getAfter(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.changeId == entryId
+          && getAfter(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.changedByUid == request.auth.uid
+        ));
       allow update, delete: if false;
       match /photos/{photoId} {
         allow read: if isMember();
@@ -85,6 +105,24 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'activeSince', 'updatedByUid', 'updatedAt'])
         && request.resource.data.active is bool && request.resource.data.activeSince == request.time
         && request.resource.data.updatedByUid == request.auth.uid && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+    match /medicationStatuses/{medicationId} {
+      allow read: if isMember();
+      allow create, update: if isMember()
+        && exists(/databases/$(database)/documents/entries/$(medicationId))
+        && get(/databases/$(database)/documents/entries/$(medicationId)).data.type == 'medication'
+        && request.resource.data.keys().hasOnly(['status', 'changedByUid', 'changedByName', 'changedAt', 'changeId'])
+        && request.resource.data.status in ['active', 'no_longer_using', 'no_longer_prescribed']
+        && request.resource.data.changedByUid == request.auth.uid
+        && request.resource.data.changedByName is string && request.resource.data.changedByName.size() > 0 && request.resource.data.changedByName.size() <= 100
+        && request.resource.data.changedAt == request.time
+        && request.resource.data.changeId is string
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.changeId)).data.type == 'medication_status'
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.changeId)).data.medicationId == medicationId
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.changeId)).data.status == request.resource.data.status
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.changeId)).data.recordedByUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.changeId)).data.recordedBy == request.resource.data.changedByName;
       allow delete: if false;
     }
     match /medicationReminderSettings/{medicationId} {
