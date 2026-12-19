@@ -1,0 +1,28 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isMember() {
+      return request.auth != null && firestore.exists(
+        /databases/(default)/documents/members/$(request.auth.uid));
+    }
+    match /profilePhotos/{profileUid}/current {
+      allow get: if isMember();
+      allow create, update: if isMember() && request.auth.uid == profileUid
+        && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
+      allow delete, list: if false;
+    }
+    match /photos/{entryId}/{authorUid}/{photoId} {
+      allow get: if isMember();
+      allow create: if isMember()
+        && request.auth.uid == authorUid
+        && firestore.exists(/databases/(default)/documents/entries/$(entryId))
+        && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
+      // Allow cleanup only if the Firestore metadata was never saved.
+      allow delete: if isMember() && request.auth.uid == authorUid
+        && !firestore.exists(/databases/(default)/documents/entries/$(entryId)/photos/$(photoId));
+      allow update, list: if false;
+    }
+  }
+}

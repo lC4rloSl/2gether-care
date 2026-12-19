@@ -88,3 +88,145 @@ exports.createCaregiverResetLink = onCall({ region: 'us-central1', maxInstances:
     throw new HttpsError('internal', 'Could not create a reset link. Please try again.');
   }
 });
+
+// Notifications intentionally contain no health details or message text.
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
+
+async function notifyMember(uid, kind, sourceId, details = {}) {
+  const db = getFirestore();
+  const member = await db.doc(`members/${uid}`).get();
+  if (!member.exists) return;
+  const settings = await db.doc(`notificationSettings/${uid}`).get();
+  const preference = settings.exists ? settings.data() : {};
+  const key = kind === 'message' ? 'messages' : kind === 'medication' ? 'medication' : kind === 'missed' ? 'missed' : 'care';
+  if (preference.enabled === false || preference[key] === false) return;
+  const note = db.doc(`notifications/${uid}/items/${kind}_${sourceId}`);
+  try {
+    const noteData = { kind, createdAt: FieldValue.serverTimestamp(), read: false };
+    if (kind === 'missed') { noteData.label = String(details.label || 'A recording was not logged by its deadline.').slice(0, 180); noteData.target = ['vitals','medications','nutrition'].includes(details.target) ? details.target : 'history'; }
+    await note.create(noteData);
+  } catch (err) {
+    if (err.code === 6 || err.code === 'already-exists') return;
+    throw err;
+  }
+  const deviceDocs = await db.collection(`pushDevices/${uid}/devices`).get();
+  for (let offset = 0; offset < deviceDocs.docs.length; offset += 500) {
+    const batch = deviceDocs.docs.slice(offset, offset + 500);
+    const valid = batch.filter(doc => typeof doc.data().token === 'string' && doc.data().token.length > 0);
+    if (!valid.length) continue;
+    try {
+      const response = await getMessaging().sendEachForMulticast({ tokens: valid.map(doc => doc.data().token), data: { kind } });
+      await Promise.all(response.responses.map((result, index) => {
+        if (result.success) return null;
+        if (['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(result.error?.code)) return valid[index].ref.delete();
+        console.error('Push delivery failed', result.error?.code);
+        return null;
+      }));
+    } catch (err) { console.error('Push batch failed', err.code); }
+  }
+}
+
+exports.notifyNewMessage = onDocumentCreated({ document: 'messages/{messageId}', region: 'us-central1', maxInstances: 5 }, async event => {
+  const message = event.data?.data();
+  if (!message || typeof message.recipientUid !== 'string' || message.recipientUid === message.senderUid) return;
+  await notifyMember(message.recipientUid, 'message', event.params.messageId);
+});
+
+exports.notifyNewCareEntry = onDocumentCreated({ document: 'entries/{entryId}', region: 'us-central1', maxInstances: 5 }, async event => {
+  const entry = event.data?.data();
+  if (!entry || typeof entry.recordedByUid !== 'string') return;
+  const members = await getFirestore().collection('members').get();
+  await Promise.all(members.docs.filter(member => member.id !== entry.recordedByUid).map(member => notifyMember(member.id, 'care', event.params.entryId)));
+});
+
+// Medication times are wall-clock times in Maria's Pacific time zone.
+// Evaluate the scheduled instant plus the configured lead time for reminders.
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+function pacificParts(date) {
+  const values = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(date).map(part => [part.type, part.value]));
+  return { day: `${values.year}-${values.month}-${values.day}`, time: `${values.hour}:${values.minute}`, compactTime: `${values.hour}${values.minute}` };
+}
+async function sendToCareTeam(kind, id, details) {
+  const members = await getFirestore().collection('members').get();
+  await Promise.all(members.docs.map(member => notifyMember(member.id, kind, id, details)));
+}
+function alertMinutes(value, fallback) { return Number.isInteger(value) && value >= 0 && value <= 1440 ? value : fallback; }
+async function checkMissedRecordings(scheduled, config) {
+  const db = getFirestore();
+  const enabledSince = config.enabledSince?.toDate?.();
+  if (config.enabled !== true || !enabledSince || enabledSince > scheduled) return;
+  const now = pacificParts(scheduled);
+  const deadlines = [['AM', config.amDeadline], ['PM', config.pmDeadline]];
+  for (const [period, deadline] of deadlines) {
+    if (now.time !== deadline) continue;
+    const lower = new Date(scheduled.getTime() - 48 * 60 * 60 * 1000).toISOString();
+    const upper = scheduled.toISOString();
+    const readings = await db.collection('entries').where('occurredAt', '>=', lower).where('occurredAt', '<=', upper).get();
+    const found = readings.docs.some(doc => {
+      const item = doc.data();
+      if (item.type !== 'vitals' || item.period !== period || !item.occurredAt) return false;
+      const occurrence = new Date(item.occurredAt);
+      if (Number.isNaN(occurrence.getTime())) return false;
+      return pacificParts(occurrence).day === now.day && (!item.recordedAt || item.recordedAt <= upper);
+    });
+    if (!found) await sendToCareTeam('missed', `bp_${now.day}_${period}`, { target: 'vitals', label: `${period} blood pressure was not logged by ${deadline} Pacific on ${now.day}.` });
+  }
+  const medicineDue = new Date(scheduled.getTime() - alertMinutes(config.medicationGraceMinutes, 30) * 60 * 1000);
+  if (medicineDue >= enabledSince) {
+    const due = pacificParts(medicineDue);
+    const matches = await db.collection('entries').where('times', 'array-contains', due.time).get();
+    const medications = matches.docs.filter(doc => doc.data().type === 'medication' && (!doc.data().recordedAt || doc.data().recordedAt <= medicineDue.toISOString()));
+    for (const medicine of medications) {
+      const pause = await db.doc(`medicationReminderSettings/${medicine.id}`).get();
+      if (pause.exists && pause.data().enabled === false) continue;
+      const key = `medication_${medicine.id}_${due.day}_${due.compactTime}`;
+      const logs = await db.collection('entries').where('doseKey', '==', key).get();
+      const recorded = logs.docs.some(doc => { const item=doc.data(); return item.type==='given' && (!item.recordedAt || item.recordedAt <= scheduled.toISOString()); });
+      if (!recorded) await sendToCareTeam('missed', `dose_${medicine.id}_${due.day}_${due.compactTime}`, {target:'medications',label:`${String(medicine.data().name || 'Medication').slice(0,100)} scheduled for ${due.time} Pacific on ${due.day} was not linked to a log by the deadline.`});
+    }
+  }
+  const feedingDue = new Date(scheduled.getTime() - alertMinutes(config.feedingGraceMinutes, 60) * 60 * 1000);
+  if (feedingDue >= enabledSince) {
+    const due = pacificParts(feedingDue);
+    const matches = await db.collection('feedingSchedules').where('time', '==', due.time).get();
+    for (const feeding of matches.docs) {
+      const item=feeding.data();
+      if (item.active !== true || !item.activeSince?.toDate || item.activeSince.toDate() > feedingDue) continue;
+      const key = `feeding_${feeding.id}_${due.day}`;
+      const logs = await db.collection('entries').where('feedingKey', '==', key).get();
+      const recorded = logs.docs.some(doc => { const entry=doc.data(); return entry.type==='nutrition' && (!entry.recordedAt || entry.recordedAt <= scheduled.toISOString()); });
+      if (!recorded) await sendToCareTeam('missed', `feeding_${feeding.id}_${due.day}`, {target:'nutrition',label:`${String(item.name || 'Feeding').slice(0,100)} scheduled for ${due.time} Pacific on ${due.day} was not linked to a log by the deadline.`});
+    }
+  }
+}
+async function sendUpcomingMedication(scheduled, config) {
+  const due = new Date(scheduled.getTime() + alertMinutes(config.medicationLeadMinutes, 10) * 60 * 1000);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(due).map(part => [part.type, part.value]));
+  const time = `${parts.hour}:${parts.minute}`;
+  const day = `${parts.year}-${parts.month}-${parts.day}`;
+  const db = getFirestore();
+  // The array index narrows the read to medications due at this time.
+  const entries = await db.collection('entries').where('times', 'array-contains', time).get();
+  const candidates = entries.docs.filter(doc => doc.data().type === 'medication');
+  const settings = await Promise.all(candidates.map(doc => db.doc(`medicationReminderSettings/${doc.id}`).get()));
+  const medications = candidates.filter((doc, index) => !settings[index].exists || settings[index].data().enabled !== false);
+  if (!medications.length) return;
+  const members = await db.collection('members').get();
+  await Promise.all(medications.flatMap(medication => members.docs.map(member =>
+    notifyMember(member.id, 'medication', `${medication.id}_${day}_${parts.hour}${parts.minute}`)
+  )));
+
+}
+exports.notifyUpcomingMedication = onSchedule({ schedule: '* * * * *', timeZone: 'Etc/UTC', region: 'us-central1', maxInstances: 1 }, async event => {
+  const scheduled = new Date(event.scheduleTime || Date.now());
+  const configDoc = await getFirestore().doc('careSettings/missedAlerts').get();
+  const config = configDoc.exists ? configDoc.data() : {};
+  await Promise.all([sendUpcomingMedication(scheduled, config), checkMissedRecordings(scheduled, config)]);
+});

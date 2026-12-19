@@ -11,3 +11,6 @@ export const firebaseConfig = {
 
 // Requires Firebase Storage and the published Storage and Firestore access rules.
 export const photoUploadsEnabled = true;
+
+// Public Web Push key from Firebase Cloud Messaging; never add a private key here.
+export const webPushPublicKey = 'BEgrtBKioDToMgsC-s2xZopo9XaqaL2wZf2cAGG6y85d0F47BB_csxbeMxf_zxrlOqFbA-coXjQLNE3BYToNFQY';

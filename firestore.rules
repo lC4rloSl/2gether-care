@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isMember() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+    match /members/{memberId} {
+      allow read: if request.auth != null && request.auth.uid == memberId;
+      allow write: if false;
+    }
+    match /profiles/{profileId} {
+      allow read: if isMember();
+      allow create, update: if isMember() && request.auth.uid == profileId
+        && request.resource.data.keys().hasOnly(['name', 'email', 'photoPath'])
+        && (!('photoPath' in request.resource.data) || request.resource.data.photoPath == 'profilePhotos/' + request.auth.uid + '/current')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if false;
+    }
+    match /entries/{entryId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.id == entryId
+        && request.resource.data.recordedByUid == request.auth.uid
+        && request.resource.data.type in ['vitals', 'nutrition', 'medication', 'given'];
+      allow update, delete: if false;
+      match /photos/{photoId} {
+        allow read: if isMember();
+        allow create: if isMember()
+          && exists(/databases/$(database)/documents/entries/$(entryId))
+          && request.resource.data.keys().hasOnly(['path', 'contentType', 'authorUid', 'createdAt'])
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.path == 'photos/' + entryId + '/' + request.auth.uid + '/' + photoId
+          && request.resource.data.contentType in ['image/jpeg', 'image/png', 'image/webp']
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+      match /notes/{noteId} {
+        allow read: if isMember();
+        allow create: if isMember()
+          && exists(/databases/$(database)/documents/entries/$(entryId))
+          && request.resource.data.keys().hasOnly(['authorUid', 'authorName', 'text', 'createdAt'])
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() <= 100
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 4000
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+    match /careSettings/missedAlerts {
+      allow read: if isMember();
+      allow create, update: if isMember()
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role == 'owner'
+        && request.resource.data.keys().hasOnly(['enabled', 'amDeadline', 'pmDeadline', 'medicationLeadMinutes', 'medicationGraceMinutes', 'feedingGraceMinutes', 'enabledSince', 'updatedByUid', 'updatedAt'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.amDeadline is string && request.resource.data.amDeadline.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && request.resource.data.pmDeadline is string && request.resource.data.pmDeadline.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && (!('medicationLeadMinutes' in request.resource.data) || (request.resource.data.medicationLeadMinutes is int && request.resource.data.medicationLeadMinutes >= 0 && request.resource.data.medicationLeadMinutes <= 1440))
+        && (!('medicationGraceMinutes' in request.resource.data) || (request.resource.data.medicationGraceMinutes is int && request.resource.data.medicationGraceMinutes >= 0 && request.resource.data.medicationGraceMinutes <= 1440))
+        && (!('feedingGraceMinutes' in request.resource.data) || (request.resource.data.feedingGraceMinutes is int && request.resource.data.feedingGraceMinutes >= 0 && request.resource.data.feedingGraceMinutes <= 1440))
+        && (request.resource.data.enabledSince == request.time || (resource != null && resource.data.enabled == true && request.resource.data.enabled == true && request.resource.data.enabledSince == resource.data.enabledSince))
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+    match /feedingSchedules/{scheduleId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role == 'owner'
+        && request.resource.data.keys().hasOnly(['name', 'route', 'time', 'active', 'activeSince', 'createdByUid', 'createdAt', 'updatedByUid', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+        && request.resource.data.route in ['G-tube', 'By mouth']
+        && request.resource.data.time is string && request.resource.data.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && request.resource.data.active == true && request.resource.data.activeSince == request.time
+        && request.resource.data.createdByUid == request.auth.uid && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedByUid == request.auth.uid && request.resource.data.updatedAt == request.time;
+      allow update: if isMember()
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role == 'owner'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'activeSince', 'updatedByUid', 'updatedAt'])
+        && request.resource.data.active is bool && request.resource.data.activeSince == request.time
+        && request.resource.data.updatedByUid == request.auth.uid && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+    match /medicationReminderSettings/{medicationId} {
+      allow read: if isMember();
+      allow create, update: if isMember()
+        && exists(/databases/$(database)/documents/entries/$(medicationId))
+        && get(/databases/$(database)/documents/entries/$(medicationId)).data.type == 'medication'
+        && request.resource.data.keys().hasOnly(['enabled', 'changedByUid', 'updatedAt'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.changedByUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+    match /notificationSettings/{userId} {
+      allow read: if isMember() && request.auth.uid == userId;
+      allow create, update: if isMember() && request.auth.uid == userId
+        && request.resource.data.keys().hasAll(['enabled', 'messages', 'care', 'medication'])
+        && request.resource.data.keys().hasOnly(['enabled', 'messages', 'care', 'medication', 'missed'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.messages is bool
+        && request.resource.data.care is bool
+        && request.resource.data.medication is bool
+        && (!('missed' in request.resource.data) || request.resource.data.missed is bool);
+      allow delete: if false;
+    }
+    match /notifications/{userId}/items/{notificationId} {
+      allow read: if isMember() && request.auth.uid == userId;
+      allow update: if isMember() && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow create, delete: if false;
+    }
+    match /pushDevices/{userId}/devices/{deviceId} {
+      allow read: if isMember() && request.auth.uid == userId;
+      allow create, update: if isMember() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['token', 'updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 0
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+    match /messages/{messageId} {
+      allow read: if isMember() && request.auth.uid in resource.data.participants;
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['senderUid', 'recipientUid', 'participants', 'text', 'createdAt'])
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.recipientUid is string
+        && request.resource.data.recipientUid != request.auth.uid
+        && exists(/databases/$(database)/documents/members/$(request.resource.data.recipientUid))
+        && request.resource.data.participants == [request.auth.uid, request.resource.data.recipientUid]
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 4000
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
