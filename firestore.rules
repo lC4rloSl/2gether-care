@@ -244,6 +244,38 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
+    function allowedSticker(value) {
+      return value in ['❤️', '👍', '😂', '🎉', '😮', '🙏', '🥰', '💐'];
+    }
+    match /messageStickers/{stickerId} {
+      allow read: if isMember() && request.auth.uid in resource.data.participants;
+      allow create, update: if isMember()
+        && request.resource.data.keys().hasOnly(['messageId', 'userUid', 'emoji', 'createdAt', 'participants'])
+        && request.resource.data.messageId is string
+        && request.resource.data.userUid == request.auth.uid
+        && stickerId == request.resource.data.messageId + '_' + request.auth.uid
+        && (!exists(/databases/$(database)/documents/messageStickers/$(stickerId)) || resource.data.userUid == request.auth.uid)
+        && allowedSticker(request.resource.data.emoji)
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/messages/$(request.resource.data.messageId))
+        && request.auth.uid in get(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.participants
+        && request.resource.data.participants == get(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.participants;
+      allow delete: if isMember() && resource.data.userUid == request.auth.uid
+        && request.auth.uid in resource.data.participants;
+    }
+    match /teamMessageStickers/{stickerId} {
+      allow read: if isMember();
+      allow create, update: if isMember()
+        && request.resource.data.keys().hasOnly(['messageId', 'userUid', 'emoji', 'createdAt'])
+        && request.resource.data.messageId is string
+        && request.resource.data.userUid == request.auth.uid
+        && stickerId == request.resource.data.messageId + '_' + request.auth.uid
+        && (!exists(/databases/$(database)/documents/teamMessageStickers/$(stickerId)) || resource.data.userUid == request.auth.uid)
+        && allowedSticker(request.resource.data.emoji)
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/teamMessages/$(request.resource.data.messageId));
+      allow delete: if isMember() && resource.data.userUid == request.auth.uid;
+    }
     // Care team conversation: all approved members may read and send.
     match /teamMessages/{messageId} {
       allow read: if isMember();
