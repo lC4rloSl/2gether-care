@@ -9,6 +9,7 @@ let page = ({'index.html':'dashboard','vitals.html':'vitals','nutrition.html':'n
 let approved = false, memberRole = null, profiles = [], messages = [], extraUnsubs = [];
 let authStatus = 'loading', memberUnsub = null, authEpoch = 0;
 let teamMembers = null, teamLoading = false, teamError = false;
+const teamPhotoUrls = new Map(), teamPhotoLoads = new Set();
 let storageApi = null, storage = null, photoUrls = [], profilePhotoUrl = null, cropState = null, cropObjectUrl = null;
 const nowLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16); };
 const dayKey = d => new Date(d).toLocaleDateString('en-CA');
@@ -92,15 +93,29 @@ function render(){
  if(page==='profile') html=profilePage();
  if(page==='messages') html=messagesPage();
  if(page==='settings') html=heading('Settings & access','Manage your identity and care team access.')+`<div class="settings-block"><div class="panel"><h3>${firebaseConfig?'Care team account':'Your name'}</h3><p>${firebaseConfig?(user?'Signed in as '+esc(user.email)+'. Your account name is attached to new records.':'Sign in with an account approved by the care team.'):'This name is attached to entries saved in this browser. Demo data stays on this device and is not shared.'}</p>${firebaseConfig?(user?'<button class="button button-outline" id="sign-out">Sign out</button>':'<button class="button button-dark" data-add="signin">Sign in</button>'):`<form id="name-form" class="toolbar"><input aria-label="Your name" name="name" required placeholder="Your name" value="${esc(localStorage.getItem('maria-name')||'')}" style="padding:11px;border:1px solid #d9e5f2;border-radius:8px"><button class="button button-dark">Save name</button></form>`}</div><div class="panel"><h3>Storage & privacy</h3><p>${firebaseConfig?'Shared records are stored in your configured Firebase project. Only approved accounts should be allowed access.':'Local demo mode is for trying the app. It does not sync, and anyone with access to this browser can see the entries. Follow the README to set up private team access before entering real health information.'}</p><p>GitHub Pages hosts the app files; it does not provide private storage for health records.</p></div></div>`;
- if(page==='settings' && user && approved){const teamList=teamLoading?'<div class="empty">Loading care team…</div>':teamError?'<div class="note-box">Could not load the care team. Check that the latest invitation function has been deployed. <button class="text-button" id="refresh-team">Try again</button></div>':teamMembers===null?'':teamMembers.length?teamMembers.map(person=>`<div class="list-row"><div class="avatar">${esc((person.name||person.email||'?')[0].toUpperCase())}</div><div class="row-main"><strong>${esc(person.name||'Name not added yet')}</strong><small>${esc(person.email)}</small></div>${memberRole==='owner'&&person.email?`<button class="text-button" data-reset-link="${esc(person.email)}">Reset link</button>`:''}</div>`).join(''):'<div class="empty">No care team members found.</div>';html+=`<div class="settings-block"><div class="panel"><div class="panel-head"><div><h3>Care team</h3><p>People approved to access the care journal.</p></div>${memberRole==='owner'?'<button class="button button-dark small" data-add="invite">＋ Invite caregiver</button>':''}</div>${teamList}</div></div>`;}
+ if(page==='settings' && user && approved){const teamList=teamLoading?'<div class="empty">Loading care team…</div>':teamError?'<div class="note-box">Could not load the care team. Check that the latest invitation function has been deployed. <button class="text-button" id="refresh-team">Try again</button></div>':teamMembers===null?'':teamMembers.length?teamMembers.map(person=>`<div class="list-row"><div class="avatar">${teamAvatar(person)}</div><div class="row-main"><strong>${esc(person.name||'Name not added yet')}</strong><small>${esc(person.email)}</small></div>${memberRole==='owner'&&person.email?`<button class="text-button" data-reset-link="${esc(person.email)}">Reset link</button>`:''}</div>`).join(''):'<div class="empty">No care team members found.</div>';html+=`<div class="settings-block"><div class="panel"><div class="panel-head"><div><h3>Care team</h3><p>People approved to access the care journal.</p></div>${memberRole==='owner'?'<button class="button button-dark small" data-add="invite">＋ Invite caregiver</button>':''}</div>${teamList}</div></div>`;}
  $('#content').innerHTML=html;
  if(page==='settings' && user && approved && teamMembers===null && !teamLoading && !teamError)loadCareTeam();
  const profileEmail=$('#profile-email'); if(profileEmail) profileEmail.textContent=user?.email || (firebaseConfig?'Sign in':'Local demo');
 }
+function clearTeamPhotos(){for(const url of teamPhotoUrls.values())URL.revokeObjectURL(url);teamPhotoUrls.clear();teamPhotoLoads.clear()}
+function teamAvatar(person){const email=(person.email||'').toLowerCase();const profile=profiles.find(p=>(p.email||'').toLowerCase()===email&&email);const url=profile&&teamPhotoUrls.get(profile.id);return url?`<img src="${esc(url)}" alt="">`:esc((person.name||person.email||'?')[0].toUpperCase())}
+function loadTeamPhotos(){
+ if(!photoUploadsEnabled||!storage||!approved||!user||!Array.isArray(teamMembers))return;
+ const emails=new Set(teamMembers.map(person=>(person.email||'').toLowerCase()).filter(Boolean));const epoch=authEpoch;
+ for(const profile of profiles){
+  if(!emails.has((profile.email||'').toLowerCase())||profile.photoPath!==`profilePhotos/${profile.id}/current`||teamPhotoUrls.has(profile.id)||teamPhotoLoads.has(profile.id))continue;
+  teamPhotoLoads.add(profile.id);
+  storageApi.getBytes(storageApi.ref(storage,profile.photoPath),5*1024*1024).then(bytes=>{
+   if(epoch!==authEpoch||!approved)return;
+   const url=URL.createObjectURL(new Blob([bytes]));teamPhotoUrls.set(profile.id,url);if(page==='settings')render();
+  }).catch(()=>{/* Initials remain visible if a photo is unavailable. */});
+ }
+}
 async function loadCareTeam(){
  if(!user || !approved || teamLoading)return;
  const accountId=user.uid;teamLoading=true;if(page==='settings')render();
- try{const api=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js');const callable=api.httpsCallable(api.getFunctions(auth.app,'us-central1'),'listCareTeam');const result=await callable();if(auth.currentUser?.uid!==accountId)return;teamMembers=Array.isArray(result.data?.users)?result.data.users:[];teamError=false}
+ try{const api=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js');const callable=api.httpsCallable(api.getFunctions(auth.app,'us-central1'),'listCareTeam');const result=await callable();if(auth.currentUser?.uid!==accountId)return;teamMembers=Array.isArray(result.data?.users)?result.data.users:[];teamError=false;loadTeamPhotos()}
  catch(err){if(auth.currentUser?.uid!==accountId)return;teamError=true}finally{if(auth.currentUser?.uid===accountId){teamLoading=false;if(page==='settings')render()}}
 }
 function profilePage(){
@@ -228,7 +243,7 @@ if(firebaseConfig){
   authApi.onAuthStateChanged(auth,u=>{
    const epoch=++authEpoch;
    if(profilePhotoUrl)URL.revokeObjectURL(profilePhotoUrl);profilePhotoUrl=null;
-   user=u;approved=false;memberRole=null;teamMembers=null;teamError=false;teamLoading=false;
+   clearTeamPhotos();user=u;approved=false;memberRole=null;teamMembers=null;teamError=false;teamLoading=false;
    if(unsub){unsub();unsub=null}if(memberUnsub){memberUnsub();memberUnsub=null}
    extraUnsubs.forEach(stop=>stop());extraUnsubs=[];entries=[];profiles=[];messages=[];
    $('#modal-root').innerHTML='';authStatus=u?'checking':'signed-out';render();
@@ -239,7 +254,7 @@ if(firebaseConfig){
     if(epoch!==authEpoch)return;
     if(member.metadata.fromCache){if(!approved){authStatus='checking';render()}return}
     if(!member.exists()){
-     approved=false;memberRole=null;authStatus='denied';if(unsub){unsub();unsub=null}extraUnsubs.forEach(stop=>stop());extraUnsubs=[];entries=[];profiles=[];messages=[];render();return;
+     clearTeamPhotos();approved=false;memberRole=null;authStatus='denied';if(unsub){unsub();unsub=null}extraUnsubs.forEach(stop=>stop());extraUnsubs=[];entries=[];profiles=[];messages=[];render();return;
     }
     const wasApproved=approved;approved=true;memberRole=member.data().role||'caregiver';authStatus='ready';render();
     if(wasApproved)return;
@@ -249,10 +264,10 @@ if(firebaseConfig){
      if(epoch!==authEpoch||!approved)return;
      if(photoUploadsEnabled){const ownProfile=await fs.getDoc(fs.doc(db,'profiles',u.uid));if(epoch!==authEpoch||!approved)return;if(ownProfile.data()?.photoPath)await loadProfilePhoto(ownProfile.data().photoPath)}
      if(epoch!==authEpoch||!approved)return;
-     extraUnsubs.push(fs.onSnapshot(fs.collection(db,'profiles'),snapshot=>{if(epoch!==authEpoch||!approved)return;profiles=snapshot.docs.map(d=>({id:d.id,...d.data()}));if(page==='messages')render()},()=>toast('Profile directory unavailable; check database rules.')));
+     extraUnsubs.push(fs.onSnapshot(fs.collection(db,'profiles'),snapshot=>{if(epoch!==authEpoch||!approved)return;profiles=snapshot.docs.map(d=>({id:d.id,...d.data()}));if(page==='settings'){render();loadTeamPhotos()}else if(page==='messages')render()},()=>toast('Profile directory unavailable; check database rules.')));
      extraUnsubs.push(fs.onSnapshot(fs.query(fs.collection(db,'messages'),fs.where('participants','array-contains',u.uid)),snapshot=>{if(epoch!==authEpoch||!approved)return;messages=snapshot.docs.map(d=>({id:d.id,...d.data()}));if(page==='messages')render()},()=>toast('Messages unavailable; check database rules.')));
     }catch(err){if(epoch===authEpoch&&approved)toast('Profiles unavailable; check the published database rules.')}
-   },()=>{if(epoch!==authEpoch)return;approved=false;memberRole=null;authStatus='unavailable';if(unsub){unsub();unsub=null}extraUnsubs.forEach(stop=>stop());extraUnsubs=[];entries=[];profiles=[];messages=[];render()});
+   },()=>{if(epoch!==authEpoch)return;clearTeamPhotos();approved=false;memberRole=null;authStatus='unavailable';if(unsub){unsub();unsub=null}extraUnsubs.forEach(stop=>stop());extraUnsubs=[];entries=[];profiles=[];messages=[];render()});
   });
  }catch(err){entries=[];authStatus='unavailable';render()}
 }else{authStatus='unavailable';render()}
