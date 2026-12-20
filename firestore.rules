@@ -3,7 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isMember() {
       return request.auth != null
-        && exists(/databases/$(database)/documents/members/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('active', true) == true;
     }
     function hasPolicy() { return exists(/databases/$(database)/documents/accessControl/global); }
     function memberData() { return get(/databases/$(database)/documents/members/$(request.auth.uid)).data; }
@@ -156,6 +157,75 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+    // Care tools share the existing care-record and appointment permissions.
+    function optionalAssignee(data) {
+      return data.assigneeUid is string && data.assigneeUid.size() <= 128
+        && (data.assigneeUid == '' || exists(/databases/$(database)/documents/members/$(data.assigneeUid)));
+    }
+    function handoffEnabled() {
+      return !exists(/databases/$(database)/documents/careSettings/handoff)
+        || get(/databases/$(database)/documents/careSettings/handoff).data.enabled == true;
+    }
+    match /careSettings/handoff {
+      allow read: if can('viewCare');
+      allow create, update: if isAccessAdmin()
+        && request.resource.data.keys().hasOnly(['enabled','updatedByUid','updatedAt'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedByUid == request.auth.uid && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+    function validCareTask(data) {
+      return data.keys().hasAll(['title','notes','assigneeUid','dueAt','status','createdByUid','createdAt','updatedByUid','updatedAt'])
+        && data.keys().hasOnly(['title','notes','assigneeUid','dueAt','status','createdByUid','createdAt','updatedByUid','updatedAt'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.notes is string && data.notes.size() <= 2000 && optionalAssignee(data)
+        && (data.dueAt == null || data.dueAt is timestamp) && data.status in ['open','done']
+        && data.updatedByUid == request.auth.uid && data.updatedAt == request.time;
+    }
+    match /careTasks/{taskId} {
+      allow read: if can('viewCare');
+      allow create: if can('viewCare') && can('recordCare') && validCareTask(request.resource.data)
+        && request.resource.data.createdByUid == request.auth.uid && request.resource.data.createdAt == request.time;
+      allow update: if can('viewCare') && can('recordCare') && validCareTask(request.resource.data)
+        && request.resource.data.createdByUid == resource.data.createdByUid && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+    match /careHandoffs/{handoffId} {
+      allow read: if can('viewCare');
+      allow create: if can('viewCare') && can('recordCare') && handoffEnabled()
+        && request.resource.data.keys().hasOnly(['text','assigneeUid','authorUid','authorName','createdAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000
+        && optionalAssignee(request.resource.data) && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorName is string && request.resource.data.authorName.size() > 0 && request.resource.data.authorName.size() <= 100
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+    function validCareResource(data) {
+      return data.keys().hasAll(['kind','title','details','phone','createdByUid','createdAt','updatedByUid','updatedAt'])
+        && data.keys().hasOnly(['kind','title','details','phone','createdByUid','createdAt','updatedByUid','updatedAt'])
+        && data.kind in ['instruction','contact'] && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.details is string && data.details.size() <= 4000 && data.phone is string && data.phone.size() <= 80
+        && data.updatedByUid == request.auth.uid && data.updatedAt == request.time;
+    }
+    match /careResources/{resourceId} {
+      allow read: if can('viewCare');
+      allow create: if can('viewCare') && can('recordCare') && validCareResource(request.resource.data)
+        && request.resource.data.createdByUid == request.auth.uid && request.resource.data.createdAt == request.time;
+      allow update: if can('viewCare') && can('recordCare') && validCareResource(request.resource.data)
+        && request.resource.data.kind == resource.data.kind && request.resource.data.createdByUid == resource.data.createdByUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+    match /visitPlans/{appointmentId} {
+      allow read: if can('viewCare') && can('viewAppointments');
+      allow create, update: if can('viewCare') && can('viewAppointments') && can('manageAppointments')
+        && exists(/databases/$(database)/documents/appointments/$(appointmentId))
+        && request.resource.data.keys().hasOnly(['questions','followUp','updatedByUid','updatedAt'])
+        && request.resource.data.questions is string && request.resource.data.questions.size() <= 4000
+        && request.resource.data.followUp is string && request.resource.data.followUp.size() <= 4000
+        && request.resource.data.updatedByUid == request.auth.uid && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
     match /careSettings/missedAlerts {
       allow read: if can('viewCare');
       allow create, update: if can('viewCare') && can('manageSchedules')
@@ -204,7 +274,8 @@ service cloud.firestore {
     }
     function validDoctor(data) {
       return data.keys().hasAll(['name', 'specialty', 'address', 'createdByUid', 'createdAt', 'updatedByUid', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'specialty', 'address', 'createdByUid', 'createdAt', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'specialty', 'address', 'createdByUid', 'createdAt', 'updatedByUid', 'updatedAt', 'active'])
+        && (!('active' in data) || data.active is bool)
         && data.name is string && data.name.size() > 0 && data.name.size() <= 200
         && data.specialty is string && data.specialty.size() <= 200
         && data.address is string && data.address.size() <= 300
@@ -311,8 +382,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['messageId', 'userUid', 'emoji', 'createdAt', 'participants'])
         && request.resource.data.messageId is string
         && request.resource.data.userUid == request.auth.uid
-        && stickerId == request.resource.data.messageId + '_' + request.auth.uid
-        && (!exists(/databases/$(database)/documents/messageStickers/$(stickerId)) || resource.data.userUid == request.auth.uid)
+        && ((stickerId == request.resource.data.messageId + '_' + request.auth.uid
+          && (!exists(/databases/$(database)/documents/messageStickers/$(stickerId)) || resource.data.userUid == request.auth.uid))
+          || (stickerId.matches('^[A-Za-z0-9]{20}$')
+            && !exists(/databases/$(database)/documents/messageStickers/$(stickerId))))
         && allowedSticker(request.resource.data.emoji)
         && request.resource.data.createdAt == request.time
         && exists(/databases/$(database)/documents/messages/$(request.resource.data.messageId))
@@ -327,8 +400,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['messageId', 'userUid', 'emoji', 'createdAt'])
         && request.resource.data.messageId is string
         && request.resource.data.userUid == request.auth.uid
-        && stickerId == request.resource.data.messageId + '_' + request.auth.uid
-        && (!exists(/databases/$(database)/documents/teamMessageStickers/$(stickerId)) || resource.data.userUid == request.auth.uid)
+        && ((stickerId == request.resource.data.messageId + '_' + request.auth.uid
+          && (!exists(/databases/$(database)/documents/teamMessageStickers/$(stickerId)) || resource.data.userUid == request.auth.uid))
+          || (stickerId.matches('^[A-Za-z0-9]{20}$')
+            && !exists(/databases/$(database)/documents/teamMessageStickers/$(stickerId))))
         && allowedSticker(request.resource.data.emoji)
         && request.resource.data.createdAt == request.time
         && exists(/databases/$(database)/documents/teamMessages/$(request.resource.data.messageId));

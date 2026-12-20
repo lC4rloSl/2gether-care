@@ -371,3 +371,55 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 @media(max-width:700px){.appointment-card-heading strong{font-size:16px}.appointment-card p{margin-left:0;font-size:15px}.appointment-card .text-button{margin-left:0}.assignee-dialog{padding:20px}.assignee-dialog input[type=search]{font-size:16px}.assignee-option{font-size:15px}}
 
 .appointment-tabs{margin:0 0 18px}.doctor-picker .medication-options{top:calc(100% - 24px)}
+
+/* Stickers sit on the message or photo, with the newest at the right. */
+.message-content{position:relative;max-width:100%;width:fit-content}
+.message-content.has-stickers{margin-top:18px}
+.message-stickers{position:absolute;z-index:2;top:-16px;right:-7px;display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:0;width:max-content;max-width:min(75vw,360px);margin:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.message-sticker{flex:none;width:32px;min-width:32px;height:32px;margin-left:-3px;padding:0;border-radius:50%;background:#fff;border:1px solid #e1e6ee;box-shadow:0 2px 5px #22334b1a;font:inherit;font-size:19px;line-height:1}
+.message-sticker:first-child{margin-left:0}.own-sticker{cursor:pointer;background:#087bfa;border-color:#087bfa}html[data-theme="christmas"] .own-sticker{background:#a92968;border-color:#a92968}.own-sticker:focus-visible{outline:3px solid #5698de;outline-offset:2px}
+.message-content.has-stickers .photo-message-options{top:auto;bottom:6px}
+
+/* Permissions: searchable team accounts and focused editors. */
+.permissions-toolbar{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:0 0 20px}
+.permissions-toolbar .button,.permissions-actions .button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.permissions-toolbar .line-icon,.permissions-actions .line-icon{width:18px;height:18px;flex:none}
+.permissions-panel{width:100%;max-width:none;padding:26px}
+.permissions-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.permissions-panel-head h3{font-size:22px;margin:0 0 9px;color:var(--ink)}
+.permissions-panel-head p,.permissions-footnote,.permissions-help{color:#687b91;line-height:1.6}
+.permissions-panel-head p{margin:0}.permissions-shield{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#f0f3f7;color:#66798e;flex:none}
+.permissions-shield .line-icon{width:22px;height:22px}
+.permissions-search{margin:28px 0 20px;max-width:680px}.permissions-search label{display:block;margin-bottom:8px;font-weight:700;color:#60748c}
+.permissions-search input{width:100%;min-height:46px;padding:10px 14px;border:1px solid #dbe3eb;border-radius:11px;background:#fff;color:#263a50}
+.permissions-table-heading,.permissions-row{display:grid;grid-template-columns:minmax(190px,2fr) minmax(110px,1fr) minmax(105px,.8fr) minmax(220px,1.6fr);align-items:center;gap:16px}
+.permissions-table-heading{padding:12px 0;color:#687b91;font-weight:700;border-bottom:1px solid #e6ebf1}.permissions-table-heading span:last-child{text-align:right}
+.permissions-row{padding:18px 0;border-bottom:1px solid #e6ebf1}.permissions-row[hidden],.permissions-no-results[hidden]{display:none!important}
+.permissions-person{display:flex;align-items:center;gap:12px;min-width:0}.permissions-person>.avatar{width:42px;height:42px;flex:none;overflow:hidden}.permissions-person>.avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.permissions-person>span:last-child{min-width:0}.permissions-person strong,.permissions-person small{display:block;overflow-wrap:anywhere}.permissions-person strong{font-size:15px}.permissions-person strong small{display:inline;color:#71839a;font-size:12px}.permissions-person>span>small{margin-top:4px;color:#71839a}
+.permissions-role{color:#536a83}.permissions-mobile-label{display:none}.permissions-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #b5ddc3;border-radius:7px;background:#edf8f0;color:#32754a;font-size:12px;font-weight:700}.permissions-badge:before{content:'';width:7px;height:7px;border-radius:50%;background:#42965c}
+.permissions-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.permissions-locked{font-size:12px;font-weight:700;color:#71839a}.permissions-footnote{margin:18px 0 0;font-size:13px}.permissions-list-message{padding:20px 0;color:#71839a}
+.permissions-modal{width:min(860px,100%)}.permissions-modal .modal-head h2{font-size:23px}.permissions-modal .modal-head p{color:#687b91;line-height:1.5}.permissions-role-select{max-width:410px}.permissions-help{margin:16px 0;font-size:13px}.permissions-fieldsets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.permissions-fieldset{min-width:0;margin:0;padding:14px 16px;border:1px solid #dce3eb;border-radius:13px}.permissions-fieldset legend{padding:0 7px;font-size:15px;font-weight:800;color:var(--ink)}
+.permissions-check{display:flex;align-items:flex-start;gap:10px;padding:10px 0;color:var(--ink);line-height:1.4}.permissions-check input{width:18px;height:18px;flex:none;margin:1px 0;accent-color:#4d8bd0}
+.permissions-override{display:flex;flex-direction:column;gap:6px;padding:9px 0;color:var(--ink)}.permissions-override select{width:100%;min-height:40px;padding:8px;border:1px solid #dce2e9;border-radius:9px;background:#fff;color:#263a50}
+@media(max-width:900px){.permissions-table-heading,.permissions-row{grid-template-columns:minmax(165px,1.5fr) minmax(85px,.8fr) minmax(90px,.8fr) minmax(160px,1.2fr);gap:10px}.permissions-actions .button{padding:8px 10px}}
+@media(max-width:700px){.permissions-toolbar{justify-content:stretch}.permissions-toolbar .button{flex:1 1 160px}.permissions-panel{padding:20px}.permissions-table-heading{display:none}.permissions-search{margin:22px 0 8px}.permissions-row{grid-template-columns:1fr 1fr;gap:12px}.permissions-person{grid-column:1/-1}.permissions-mobile-label{display:block;margin-bottom:5px;color:#71839a;font-size:11px;font-weight:700}.permissions-actions{grid-column:1/-1;justify-content:flex-start}.permissions-fieldsets{grid-template-columns:1fr}.permissions-modal{padding:20px}.permissions-override select{font-size:16px}}
+
+/* Team account status controls. */
+.permissions-search-row{display:flex;align-items:flex-end;gap:14px;margin:28px 0 20px}
+.permissions-search-row .permissions-search{flex:1;max-width:none;margin:0}
+.permissions-filters{display:flex;gap:3px;flex:none;padding:4px;border:1px solid #dce3eb;border-radius:11px;background:#eef1f5}
+.permissions-filters button{min-height:38px;padding:7px 13px;border:0;border-radius:8px;background:transparent;color:#60748c}
+.permissions-filters button[aria-pressed="true"]{background:#fff;color:#2c619d;font-weight:700;box-shadow:0 1px 4px #1e35541c}
+.permissions-badge.is-inactive{background:#f3f4f6;border-color:#d9dfe6;color:#677586}
+.permissions-badge.is-inactive:before{background:#8794a2}
+.permissions-sync-warning{display:block;margin-top:5px;color:#a46411;font-size:11px;line-height:1.35}
+@media(max-width:700px){.permissions-search-row{flex-direction:column;align-items:stretch;margin:22px 0 8px}.permissions-filters button{flex:1}}
+.doctor-status-filters{display:flex;width:max-content;max-width:100%;margin:0 0 18px}
+
+/* Shared care tools */
+.care-tool-tabs{display:flex;gap:8px;overflow-x:auto;white-space:nowrap;padding-bottom:6px;margin-bottom:18px}
+.care-tool-tabs button{flex:none}.care-tool-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#536a83;line-height:1.5;margin-top:7px}
+.care-summary{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6;color:#263a50;background:#f5f8fb;border:1px solid #e2eaf2;border-radius:12px;padding:16px;max-height:55vh;overflow:auto}
+@media(max-width:700px){.care-tool-tabs{margin-right:-12px;padding-right:12px}.care-summary{max-height:45vh}}
