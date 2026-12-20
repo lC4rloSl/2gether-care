@@ -435,3 +435,28 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 .permissions-more-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:7px;background:transparent;text-align:left;color:#405773;white-space:nowrap}.permissions-more-menu button:hover,.permissions-more-menu button:focus-visible{background:#f1f5fa}
 @media(min-width:701px) and (max-width:900px){.permissions-actions>.button{width:40px;min-width:40px;height:40px;padding:8px}.permissions-actions>.button span{display:none}}
 @media(max-width:700px){.permissions-actions{justify-content:flex-end}.permissions-actions>.button{padding:8px 10px;font-size:12px}.permissions-more summary{width:36px;height:36px}}
+/* Searchable single-caregiver selector for care tasks and handoffs. */
+.care-assignee-field .assignee-select{text-align:left}
+.care-assignee-field .assignee-select-icon img{display:block;width:100%;height:100%;object-fit:cover}
+#care-assignee-list input[type=radio]{width:20px;height:20px;flex:none;accent-color:#4d8bd0}
+#care-assignee-list .hint .text-button{display:inline;padding:0 4px}
+
+/* Shared task list */
+.task-filters{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.task-filters input,.task-filters select{min-height:45px;padding:10px 14px;border:1px solid #dce3eb;border-radius:11px;background:#fff;color:#263a50}
+.task-filters input{width:min(360px,100%);flex:1 1 220px}.task-filters select{min-width:180px}
+.task-group-toggle{display:inline-flex;gap:4px;padding:4px;margin-bottom:16px;border:1px solid #e0e6ed;border-radius:12px;background:#eef1f5}
+.task-group-toggle button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:#687b91;white-space:nowrap}
+.task-group-toggle button[aria-pressed="true"]{background:#fff;color:#2c619d;box-shadow:0 1px 5px #1e35541b;font-weight:700}.task-group-toggle .line-icon{width:18px;height:18px}
+.task-group{margin-bottom:14px;border:1px solid #dfe6ee;border-radius:15px;background:#fff;box-shadow:0 2px 8px #1e35540b}
+.task-group-head{padding:13px 16px 0;border-radius:15px 15px 0 0;background:#f7f9fc;border-bottom:1px solid #e3e9f0}
+.task-group-name{display:flex;align-items:center;gap:9px;min-height:32px;color:var(--ink)}.task-count{display:inline-grid;place-items:center;min-width:26px;padding:3px 7px;border:1px solid #dfe6ee;border-radius:7px;background:#fff;color:#62758b;font-size:12px}
+.task-list-columns,.task-list-row{display:grid;grid-template-columns:minmax(150px,2fr) minmax(115px,1.2fr) minmax(105px,1fr) minmax(105px,1fr) minmax(80px,.8fr) minmax(105px,auto);gap:12px;align-items:center}
+.task-list-columns{padding:10px 0;color:#6c7e93}.task-sort{padding:0;border:0;background:transparent;color:inherit;text-align:left;white-space:nowrap}.task-sort:hover{color:#2c619d}
+.task-list-row{padding:16px;border-top:1px solid #eef2f6;color:#61748a;line-height:1.4}.task-list-row:first-of-type{border-top:0}.task-list-name{min-width:0;color:var(--ink)}.task-list-name strong,.task-list-name small{display:block;overflow-wrap:anywhere}.task-list-name small{margin-top:4px;color:#71839a;white-space:pre-wrap}
+.task-list-assignee{display:flex;align-items:center;gap:7px;min-width:0;overflow-wrap:anywhere}.task-person-avatar{display:inline-grid;place-items:center;width:30px;height:30px;flex:none;overflow:hidden;border-radius:50%;background:#e9f2fb;color:#52779a}.task-person-avatar img{display:block;width:100%;height:100%;object-fit:cover}.task-person-avatar .line-icon{width:17px;height:17px}
+.task-status{display:inline-block;padding:5px 9px;border-radius:8px;background:#edf3fa;color:#4d6d90;font-size:12px;font-weight:700;white-space:nowrap}.task-status.done{background:#edf8f0;color:#32754a}.task-overdue{color:#ad5b26;font-weight:700}
+.task-list-actions{display:flex;justify-content:flex-end;gap:4px;flex-wrap:wrap}.task-list-actions .text-button{white-space:nowrap}.task-group-empty{padding:28px 16px;text-align:center;color:#8190a1}.task-mobile-label{display:none}
+@media(max-width:1050px){.task-list-columns,.task-list-row{grid-template-columns:minmax(130px,1.7fr) minmax(95px,1fr) minmax(90px,1fr) minmax(90px,1fr) minmax(70px,.8fr) minmax(80px,auto);gap:8px}}
+@media(max-width:850px){.task-list-columns{display:none}.task-group-head{padding-bottom:12px}.task-list-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.task-list-name,.task-list-actions{grid-column:1/-1}.task-mobile-label{display:block;color:#8a9aab;font-size:11px;font-weight:700;margin-bottom:4px}.task-list-assignee{flex-wrap:wrap}.task-list-assignee .task-mobile-label{flex-basis:100%}.task-list-actions{justify-content:flex-start}}
+@media(max-width:700px){.task-filters select{flex:1 1 160px}.task-group-toggle{max-width:100%}.task-group-toggle button{padding:8px 9px;font-size:12px}.task-list-row{padding:14px}}
