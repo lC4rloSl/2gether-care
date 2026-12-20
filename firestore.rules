@@ -71,7 +71,18 @@ service cloud.firestore {
         && (!(request.resource.data.type in ['medication', 'medication_status', 'medication_schedule']) || can('manageMedications'))
         && request.resource.data.id == entryId
         && request.resource.data.recordedByUid == request.auth.uid
-        && request.resource.data.type in ['vitals', 'nutrition', 'medication', 'given', 'medication_status', 'medication_schedule', 'refusal', 'shower']
+        && request.resource.data.type in ['vitals', 'measurement', 'nutrition', 'medication', 'given', 'medication_status', 'medication_schedule', 'refusal', 'shower']
+        && (request.resource.data.type != 'measurement' || (
+          request.resource.data.keys().hasOnly(['id', 'type', 'weight', 'weightUnit', 'temperature', 'temperatureUnit', 'occurredAt', 'notes', 'recordedAt', 'recordedBy', 'recordedByUid'])
+          && ('weight' in request.resource.data || 'temperature' in request.resource.data)
+          && (!('weight' in request.resource.data) || (request.resource.data.weight is number && request.resource.data.weight > 0 && request.resource.data.weight <= 1000 && request.resource.data.weightUnit in ['lb', 'kg']))
+          && (!('temperature' in request.resource.data) || (request.resource.data.temperature is number && request.resource.data.temperature > 0 && request.resource.data.temperature <= 150 && request.resource.data.temperatureUnit in ['F', 'C']))
+          && (!('weightUnit' in request.resource.data) || 'weight' in request.resource.data)
+          && (!('temperatureUnit' in request.resource.data) || 'temperature' in request.resource.data)
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000
+          && request.resource.data.occurredAt is string && request.resource.data.recordedAt is string
+          && request.resource.data.recordedBy is string && request.resource.data.recordedBy.size() > 0 && request.resource.data.recordedBy.size() <= 254
+        ))
         && (request.resource.data.type != 'shower' || (
           request.resource.data.keys().hasOnly(['id', 'type', 'occurredAt', 'notes', 'recordedAt', 'recordedBy', 'recordedByUid'])
           && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000
