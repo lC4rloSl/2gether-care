@@ -460,3 +460,15 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 @media(max-width:1050px){.task-list-columns,.task-list-row{grid-template-columns:minmax(130px,1.7fr) minmax(95px,1fr) minmax(90px,1fr) minmax(90px,1fr) minmax(70px,.8fr) minmax(80px,auto);gap:8px}}
 @media(max-width:850px){.task-list-columns{display:none}.task-group-head{padding-bottom:12px}.task-list-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.task-list-name,.task-list-actions{grid-column:1/-1}.task-mobile-label{display:block;color:#8a9aab;font-size:11px;font-weight:700;margin-bottom:4px}.task-list-assignee{flex-wrap:wrap}.task-list-assignee .task-mobile-label{flex-basis:100%}.task-list-actions{justify-content:flex-start}}
 @media(max-width:700px){.task-filters select{flex:1 1 160px}.task-group-toggle{max-width:100%}.task-group-toggle button{padding:8px 9px;font-size:12px}.task-list-row{padding:14px}}
+
+/* Task completion stays next to the task name. */
+.task-list-row{border-left:3px solid transparent}.task-list-row.task-is-open{border-left-color:#5797dd}
+.task-list-name{display:flex;align-items:flex-start;gap:10px}.task-list-copy{min-width:0}
+.task-completion{display:inline-grid;place-items:center;width:27px;height:27px;flex:none;padding:4px;border:1.5px dashed #9aaabd;border-radius:50%;background:#f7f9fb;color:#9aaabd}
+button.task-completion{cursor:pointer}.task-completion svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.task-completion.is-done{border-style:solid;border-color:#3f9661;background:#e9f6ed;color:#328054}.task-completion:focus-visible{outline:3px solid #5698de;outline-offset:2px}.task-completion:disabled{opacity:.55;cursor:wait}
+/* Match the caregiver selector to the surrounding form controls. */
+.care-assignee-field .assignee-select{height:calc(1.2em + 24px);min-height:0;gap:8px;padding:5px 8px}
+.care-assignee-field .assignee-select-icon{width:26px;height:26px}
+.care-assignee-field .assignee-select-icon .line-icon{width:15px;height:15px}
+.care-assignee-field #care-assignee-summary{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.care-assignee-field .assignee-chevron{font-size:18px;line-height:1}
