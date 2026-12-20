@@ -5,14 +5,20 @@ service firebase.storage {
       return request.auth != null && firestore.exists(
         /databases/(default)/documents/members/$(request.auth.uid));
     }
+    function permitted(key) {
+      let member = firestore.get(/databases/(default)/documents/members/$(request.auth.uid)).data;
+      let policy = firestore.get(/databases/(default)/documents/accessControl/global).data;
+      let role = member.get('role', 'caregiver');
+      let effectiveRole = role in ['rna', 'lvn', 'cna', 'caregiver', 'family'] ? role : 'caregiver';
+      return member.role == 'admin' || (member.role == 'super_admin' && policy.superAdminUid == request.auth.uid)
+        || member.get('permissionOverrides', {}).get(key, policy.roles[effectiveRole].get(key, false)) == true;
+    }
+    function can(key) {
+      return isMember() && (!firestore.exists(/databases/(default)/documents/accessControl/global) || permitted(key));
+    }
     match /messagePhotos/{messageId}/{senderUid}/{recipientUid} {
-      allow get: if isMember() && request.auth.uid in [senderUid, recipientUid]
-        && firestore.exists(/databases/(default)/documents/messages/$(messageId))
-        && firestore.get(/databases/(default)/documents/messages/$(messageId)).data.senderUid == senderUid
-        && firestore.get(/databases/(default)/documents/messages/$(messageId)).data.recipientUid == recipientUid
-        && firestore.get(/databases/(default)/documents/messages/$(messageId)).data.photoPath == 'messagePhotos/' + messageId + '/' + senderUid + '/' + recipientUid;
-      allow create: if isMember() && request.auth.uid == senderUid && senderUid != recipientUid
-        && firestore.exists(/databases/(default)/documents/members/$(recipientUid))
+      allow get: if can('useMessages') && request.auth.uid in [senderUid, recipientUid];
+      allow create: if can('useMessages') && request.auth.uid == senderUid && senderUid != recipientUid
         && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
       allow delete: if isMember() && request.auth.uid == senderUid
@@ -20,11 +26,8 @@ service firebase.storage {
       allow update, list: if false;
     }
     match /teamMessagePhotos/{messageId}/{senderUid} {
-      allow get: if isMember()
-        && firestore.exists(/databases/(default)/documents/teamMessages/$(messageId))
-        && firestore.get(/databases/(default)/documents/teamMessages/$(messageId)).data.senderUid == senderUid
-        && firestore.get(/databases/(default)/documents/teamMessages/$(messageId)).data.photoPath == 'teamMessagePhotos/' + messageId + '/' + senderUid;
-      allow create: if isMember() && request.auth.uid == senderUid
+      allow get: if can('useMessages');
+      allow create: if can('useMessages') && request.auth.uid == senderUid
         && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
       allow delete: if isMember() && request.auth.uid == senderUid
@@ -39,10 +42,9 @@ service firebase.storage {
       allow delete, list: if false;
     }
     match /photos/{entryId}/{authorUid}/{photoId} {
-      allow get: if isMember();
-      allow create: if isMember()
+      allow get: if can('viewCare');
+      allow create: if can('viewCare') && can('recordCare')
         && request.auth.uid == authorUid
-        && firestore.exists(/databases/(default)/documents/entries/$(entryId))
         && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
       // Allow cleanup only if the Firestore metadata was never saved.

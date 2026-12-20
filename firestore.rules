@@ -5,6 +5,23 @@ service cloud.firestore {
       return request.auth != null
         && exists(/databases/$(database)/documents/members/$(request.auth.uid));
     }
+    function hasPolicy() { return exists(/databases/$(database)/documents/accessControl/global); }
+    function memberData() { return get(/databases/$(database)/documents/members/$(request.auth.uid)).data; }
+    function isAccessAdmin() {
+      return isMember() && ((!hasPolicy() && memberData().role == 'owner') || (hasPolicy() && (memberData().role == 'admin' || (memberData().role == 'super_admin' && get(/databases/$(database)/documents/accessControl/global).data.superAdminUid == request.auth.uid))));
+    }
+    function hasPermission(key) {
+      let policy = get(/databases/$(database)/documents/accessControl/global).data;
+      let member = memberData();
+      let role = member.get('role', 'caregiver');
+      let effectiveRole = role in ['rna', 'lvn', 'cna', 'caregiver', 'family'] ? role : 'caregiver';
+      return member.get('permissionOverrides', {}).get(key, policy.roles[effectiveRole].get(key, false)) == true;
+    }
+    function can(key) {
+      return isMember() && (isAccessAdmin() || (!hasPolicy() && key != 'manageSchedules') || (hasPolicy() && hasPermission(key)));
+    }
+    match /accessControl/global { allow read: if isMember(); allow write: if false; }
+    match /accessAudit/{id} { allow read: if isAccessAdmin(); allow write: if false; }
     function validSchedule(times) {
       return times is list && times.size() > 0 && times.size() <= 24 && times.toSet().size() == times.size()
         && (times.size() <= 0 || (times[0] is string && times[0].matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
@@ -48,8 +65,9 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /entries/{entryId} {
-      allow read: if isMember();
-      allow create: if isMember()
+      allow read: if can('viewCare');
+      allow create: if can('viewCare') && can('recordCare')
+        && (!(request.resource.data.type in ['medication', 'medication_status', 'medication_schedule']) || can('manageMedications'))
         && request.resource.data.id == entryId
         && request.resource.data.recordedByUid == request.auth.uid
         && request.resource.data.type in ['vitals', 'nutrition', 'medication', 'given', 'medication_status', 'medication_schedule', 'refusal', 'shower']
@@ -100,7 +118,7 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.changeId == entryId
           && getAfter(/databases/$(database)/documents/medicationStatuses/$(request.resource.data.medicationId)).data.changedByUid == request.auth.uid
         ));
-      allow update: if isMember() && resource.data.type == 'medication'
+      allow update: if can('viewCare') && can('manageMedications') && resource.data.type == 'medication'
         && (!exists(/databases/$(database)/documents/medicationStatuses/$(entryId)) || get(/databases/$(database)/documents/medicationStatuses/$(entryId)).data.status == 'active')
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['times', 'scheduleChangedAt', 'scheduleChangeId'])
         && validSchedule(request.resource.data.times)
@@ -113,8 +131,8 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.scheduleChangeId)).data.recordedByUid == request.auth.uid;
       allow delete: if false;
       match /photos/{photoId} {
-        allow read: if isMember();
-        allow create: if isMember()
+        allow read: if can('viewCare');
+        allow create: if can('viewCare') && can('recordCare')
           && exists(/databases/$(database)/documents/entries/$(entryId))
           && request.resource.data.keys().hasOnly(['path', 'contentType', 'authorUid', 'createdAt'])
           && request.resource.data.authorUid == request.auth.uid
@@ -124,8 +142,8 @@ service cloud.firestore {
         allow update, delete: if false;
       }
       match /notes/{noteId} {
-        allow read: if isMember();
-        allow create: if isMember()
+        allow read: if can('viewCare');
+        allow create: if can('viewCare') && can('recordCare')
           && exists(/databases/$(database)/documents/entries/$(entryId))
           && request.resource.data.keys().hasOnly(['authorUid', 'authorName', 'text', 'createdAt'])
           && request.resource.data.authorUid == request.auth.uid
@@ -139,9 +157,8 @@ service cloud.firestore {
       }
     }
     match /careSettings/missedAlerts {
-      allow read: if isMember();
-      allow create, update: if isMember()
-        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role == 'owner'
+      allow read: if can('viewCare');
+      allow create, update: if can('viewCare') && can('manageSchedules')
         && request.resource.data.keys().hasOnly(['enabled', 'amDeadline', 'pmDeadline', 'medicationLeadMinutes', 'medicationGraceMinutes', 'feedingGraceMinutes', 'enabledSince', 'updatedByUid', 'updatedAt'])
         && request.resource.data.enabled is bool
         && request.resource.data.amDeadline is string && request.resource.data.amDeadline.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
@@ -155,12 +172,55 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /missedCare/{slotId} {
-      allow read: if isMember();
+      allow read: if can('viewCare');
       allow write: if false;
     }
+    function validAppointmentAssignees(ids) {
+      return ids is list && ids.size() <= 5 && ids.toSet().size() == ids.size()
+        && (ids.size() <= 0 || (ids[0] is string && exists(/databases/$(database)/documents/members/$(ids[0]))))
+        && (ids.size() <= 1 || (ids[1] is string && exists(/databases/$(database)/documents/members/$(ids[1]))))
+        && (ids.size() <= 2 || (ids[2] is string && exists(/databases/$(database)/documents/members/$(ids[2]))))
+        && (ids.size() <= 3 || (ids[3] is string && exists(/databases/$(database)/documents/members/$(ids[3]))))
+        && (ids.size() <= 4 || (ids[4] is string && exists(/databases/$(database)/documents/members/$(ids[4]))));
+    }
+    function validAppointment(data) {
+      return data.keys().hasAll(['title', 'doctor', 'location', 'notes', 'startAt', 'status', 'assigneeUids', 'createdByUid', 'createdAt', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'doctor', 'location', 'notes', 'startAt', 'status', 'assigneeUids', 'createdByUid', 'createdAt', 'updatedByUid', 'updatedAt'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.doctor is string && data.doctor.size() <= 200
+        && data.location is string && data.location.size() <= 300
+        && data.notes is string && data.notes.size() <= 2000
+        && data.startAt is timestamp && data.status in ['scheduled', 'completed', 'cancelled']
+        && validAppointmentAssignees(data.assigneeUids)
+        && data.updatedByUid == request.auth.uid && data.updatedAt == request.time;
+    }
+    match /appointments/{appointmentId} {
+      allow read: if can('viewAppointments');
+      allow create: if can('viewAppointments') && can('manageAppointments') && validAppointment(request.resource.data)
+        && request.resource.data.createdByUid == request.auth.uid && request.resource.data.createdAt == request.time;
+      allow update: if can('viewAppointments') && can('manageAppointments') && validAppointment(request.resource.data)
+        && request.resource.data.createdByUid == resource.data.createdByUid && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+    function validDoctor(data) {
+      return data.keys().hasAll(['name', 'specialty', 'address', 'createdByUid', 'createdAt', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'specialty', 'address', 'createdByUid', 'createdAt', 'updatedByUid', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.specialty is string && data.specialty.size() <= 200
+        && data.address is string && data.address.size() <= 300
+        && data.updatedByUid == request.auth.uid && data.updatedAt == request.time;
+    }
+    match /doctors/{doctorId} {
+      allow read: if can('viewAppointments');
+      allow create: if can('viewAppointments') && can('manageAppointments') && validDoctor(request.resource.data)
+        && request.resource.data.createdByUid == request.auth.uid && request.resource.data.createdAt == request.time;
+      allow update: if can('viewAppointments') && can('manageAppointments') && validDoctor(request.resource.data)
+        && request.resource.data.createdByUid == resource.data.createdByUid && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
     match /nutritionTemplates/{templateId} {
-      allow read: if isMember();
-      allow create: if isMember()
+      allow read: if can('viewCare');
+      allow create: if can('viewCare') && can('recordCare')
         && request.resource.data.keys().hasOnly(['item', 'amount', 'createdByUid', 'createdAt'])
         && request.resource.data.item is string && request.resource.data.item.size() > 0 && request.resource.data.item.size() <= 200
         && request.resource.data.amount is string && request.resource.data.amount.size() > 0 && request.resource.data.amount.size() <= 100
@@ -169,9 +229,8 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /feedingSchedules/{scheduleId} {
-      allow read: if isMember();
-      allow create: if isMember()
-        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role == 'owner'
+      allow read: if can('viewCare');
+      allow create: if can('viewCare') && can('manageSchedules')
         && request.resource.data.keys().hasOnly(['name', 'route', 'time', 'active', 'activeSince', 'createdByUid', 'createdAt', 'updatedByUid', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
         && request.resource.data.route in ['G-tube', 'By mouth']
@@ -179,16 +238,15 @@ service cloud.firestore {
         && request.resource.data.active == true && request.resource.data.activeSince == request.time
         && request.resource.data.createdByUid == request.auth.uid && request.resource.data.createdAt == request.time
         && request.resource.data.updatedByUid == request.auth.uid && request.resource.data.updatedAt == request.time;
-      allow update: if isMember()
-        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role == 'owner'
+      allow update: if can('viewCare') && can('manageSchedules')
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'activeSince', 'updatedByUid', 'updatedAt'])
         && request.resource.data.active is bool && request.resource.data.activeSince == request.time
         && request.resource.data.updatedByUid == request.auth.uid && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
     match /medicationStatuses/{medicationId} {
-      allow read: if isMember();
-      allow create, update: if isMember()
+      allow read: if can('viewCare');
+      allow create, update: if can('viewCare') && can('manageMedications')
         && exists(/databases/$(database)/documents/entries/$(medicationId))
         && get(/databases/$(database)/documents/entries/$(medicationId)).data.type == 'medication'
         && request.resource.data.keys().hasOnly(['status', 'changedByUid', 'changedByName', 'changedAt', 'changeId'])
@@ -205,8 +263,8 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /medicationReminderSettings/{medicationId} {
-      allow read: if isMember();
-      allow create, update: if isMember()
+      allow read: if can('viewCare');
+      allow create, update: if can('viewCare') && can('manageMedications')
         && exists(/databases/$(database)/documents/entries/$(medicationId))
         && get(/databases/$(database)/documents/entries/$(medicationId)).data.type == 'medication'
         && request.resource.data.keys().hasOnly(['enabled', 'changedByUid', 'updatedAt'])
@@ -228,8 +286,8 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /notifications/{userId}/items/{notificationId} {
-      allow read: if isMember() && request.auth.uid == userId;
-      allow update: if isMember() && request.auth.uid == userId
+      allow read: if isMember() && request.auth.uid == userId && ((resource.data.kind == 'message' && can('useMessages')) || (resource.data.kind == 'appointment' && can('viewAppointments')) || (resource.data.kind in ['care', 'medication', 'missed'] && can('viewCare')));
+      allow update: if isMember() && request.auth.uid == userId && ((resource.data.kind == 'message' && can('useMessages')) || (resource.data.kind == 'appointment' && can('viewAppointments')) || (resource.data.kind in ['care', 'medication', 'missed'] && can('viewCare')))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
         && request.resource.data.read == true;
       allow create, delete: if false;
@@ -248,8 +306,8 @@ service cloud.firestore {
       return value in ['❤️', '👍', '😂', '🎉', '😮', '🙏', '🥰', '💐'];
     }
     match /messageStickers/{stickerId} {
-      allow read: if isMember() && request.auth.uid in resource.data.participants;
-      allow create, update: if isMember()
+      allow read: if can('useMessages') && request.auth.uid in resource.data.participants;
+      allow create, update: if can('useMessages')
         && request.resource.data.keys().hasOnly(['messageId', 'userUid', 'emoji', 'createdAt', 'participants'])
         && request.resource.data.messageId is string
         && request.resource.data.userUid == request.auth.uid
@@ -260,12 +318,12 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/messages/$(request.resource.data.messageId))
         && request.auth.uid in get(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.participants
         && request.resource.data.participants == get(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.participants;
-      allow delete: if isMember() && resource.data.userUid == request.auth.uid
+      allow delete: if can('useMessages') && resource.data.userUid == request.auth.uid
         && request.auth.uid in resource.data.participants;
     }
     match /teamMessageStickers/{stickerId} {
-      allow read: if isMember();
-      allow create, update: if isMember()
+      allow read: if can('useMessages');
+      allow create, update: if can('useMessages')
         && request.resource.data.keys().hasOnly(['messageId', 'userUid', 'emoji', 'createdAt'])
         && request.resource.data.messageId is string
         && request.resource.data.userUid == request.auth.uid
@@ -274,12 +332,12 @@ service cloud.firestore {
         && allowedSticker(request.resource.data.emoji)
         && request.resource.data.createdAt == request.time
         && exists(/databases/$(database)/documents/teamMessages/$(request.resource.data.messageId));
-      allow delete: if isMember() && resource.data.userUid == request.auth.uid;
+      allow delete: if can('useMessages') && resource.data.userUid == request.auth.uid;
     }
     // Care team conversation: all approved members may read and send.
     match /teamMessages/{messageId} {
-      allow read: if isMember();
-      allow create: if isMember()
+      allow read: if can('useMessages');
+      allow create: if can('useMessages')
         && request.resource.data.keys().hasOnly(['senderUid', 'text', 'createdAt', 'replyTo', 'photoPath', 'photoType'])
         && request.resource.data.senderUid == request.auth.uid
         && request.resource.data.text is string
@@ -296,8 +354,8 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /messages/{messageId} {
-      allow read: if isMember() && request.auth.uid in resource.data.participants;
-      allow create: if isMember()
+      allow read: if can('useMessages') && request.auth.uid in resource.data.participants;
+      allow create: if can('useMessages')
         && request.resource.data.keys().hasOnly(['senderUid', 'recipientUid', 'participants', 'text', 'createdAt', 'replyTo', 'photoPath', 'photoType'])
         && request.resource.data.senderUid == request.auth.uid
         && request.resource.data.recipientUid is string

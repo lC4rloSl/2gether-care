@@ -20,4 +20,5 @@
   <symbol id="chevron-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
   <symbol id="heart" viewBox="0 0 24 24"><path d="M20.1 5.5a5 5 0 0 0-7.1 0L12 6.6l-1.1-1.1a5 5 0 0 0-7.1 7.1L12 20l8.1-7.4a5 5 0 0 0 0-7.1Z"/></symbol>
   <symbol id="photo" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4.5 17 4-4 3 3 3.5-4 4.5 5"/></symbol>
+  <symbol id="appointments" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17M8 14h3M8 17h6"/></symbol>
 </svg>
