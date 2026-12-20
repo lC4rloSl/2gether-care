@@ -188,7 +188,7 @@ service cloud.firestore {
         && request.resource.data.createdByUid == request.auth.uid && request.resource.data.createdAt == request.time;
       allow update: if can('viewCare') && can('recordCare') && validCareTask(request.resource.data)
         && request.resource.data.createdByUid == resource.data.createdByUid && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if false;
+      allow delete: if can('viewCare') && can('recordCare');
     }
     match /careHandoffs/{handoffId} {
       allow read: if can('viewCare');

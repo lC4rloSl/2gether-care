@@ -472,3 +472,6 @@ button.task-completion{cursor:pointer}.task-completion svg{width:17px;height:17p
 .care-assignee-field .assignee-select-icon .line-icon{width:15px;height:15px}
 .care-assignee-field #care-assignee-summary{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .care-assignee-field .assignee-chevron{font-size:18px;line-height:1}
+.task-more .permissions-more-menu button{display:flex;align-items:center;gap:8px}
+.task-more .permissions-more-menu .line-icon{width:17px;height:17px;flex:none}
+.task-more .permissions-more-menu .task-delete-action{color:#b12e45}
