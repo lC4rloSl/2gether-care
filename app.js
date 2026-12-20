@@ -54,6 +54,27 @@ function isAdmin(){return ['owner','admin','super_admin'].includes(memberRole)}
 function can(key){if(!firebaseConfig)return true;if(isAdmin())return true;if(!accessPolicy)return key!=='manageSchedules';const role=roleLabels[memberRole]?memberRole:'caregiver';return accessMember?.permissionOverrides?.[key]??accessPolicy.roles?.[role]?.[key]??false}
 let approved = false, memberRole = null, profiles = [], messages = [], groupMessages = [], groupMessagesError = false, extraUnsubs = [];
 let authStatus = 'loading', memberUnsub = null, authEpoch = 0, notifications = null;
+// Compare only access-relevant fields; metadata and map ordering can vary between snapshots.
+function sortedMap(map){return Object.entries(map&&typeof map==='object'?map:{}).sort(([a],[b])=>a.localeCompare(b))}
+function memberAccessKey(member){return JSON.stringify([member?.role||'caregiver',sortedMap(member?.permissionOverrides)])}
+function policyAccessKey(policy){return policy?JSON.stringify([policy.superAdminUid||'',sortedMap(policy.roles).map(([role,permissions])=>[role,sortedMap(permissions)])]):'none'}
+function stopAccessOnError(){
+ ++authEpoch;approved=false;memberRole=null;authStatus='unavailable';
+ notifications?.clear();clearTeamPhotos();clearMessagePhotos();
+ if(unsub){unsub();unsub=null}if(memberUnsub){memberUnsub();memberUnsub=null}
+ extraUnsubs.forEach(stop=>stop());extraUnsubs=[];
+ entries=[];appointments=[];doctors=[];missedCare=[];profiles=[];messages=[];groupMessages=[];
+ $('#modal-root').innerHTML='';render();
+}
+function refreshChangedAccess(kind,key){
+ // A repeated identical change after reload indicates a persistent error; fail closed.
+ const guard='2gether-access-refresh:'+user.uid+':'+kind;
+ let shouldReload=false;
+ try{if(sessionStorage.getItem(guard)!==key){sessionStorage.setItem(guard,key);shouldReload=true}}catch{}
+ stopAccessOnError();
+ if(shouldReload)location.reload();
+}
+
 let teamMembers = null, teamLoading = false, teamError = false, medicationReminderSettings = {};
 let medicationStatuses = {}, medicationStatusesReady = false, medicationStatusesError = false;
 let appointments = [], appointmentsReady = false, appointmentsError = false, appointmentsCached = false, appointmentAssignees = [], appointmentPickerDraft = [], doctors = [], doctorsReady = false, doctorsError = false, appointmentSection = 'appointments';
@@ -684,17 +705,19 @@ if(firebaseConfig){
    if(!u)return;
    setTimeout(()=>{if(epoch===authEpoch && authStatus==='checking'){authStatus='unavailable';render()}},15000);
    const memberRef=fs.doc(db,'members',u.uid);
+   let memberEventNumber=0;
    memberUnsub=fs.onSnapshot(memberRef,{includeMetadataChanges:true},async member=>{
     if(epoch!==authEpoch)return;
     if(member.metadata.fromCache){if(!approved){authStatus='checking';render()}return}
+    const memberEvent=++memberEventNumber;
     if(!member.exists()){
      notifications?.clear();clearTeamPhotos();clearMessagePhotos();approved=false;memberRole=null;authStatus='denied';if(unsub){unsub();unsub=null}extraUnsubs.forEach(stop=>stop());extraUnsubs=[];appointments=[];appointmentsReady=false;appointmentsError=false;appointmentsCached=false;appointmentAssignees=[];appointmentPickerDraft=[];doctors=[];doctorsReady=false;doctorsError=false;appointmentSection='appointments';entries=[];entriesReady=false;entriesError=false;entriesCached=false;missedCare=[];missedCareReady=false;missedCareError=false;missedCareCached=false;missedConfigReady=false;missedConfigError=false;profiles=[];messages=[];groupMessages=[];groupMessagesError=false;medicationReminderSettings={};medicationStatuses={};medicationStatusesReady=false;medicationStatusesError=false;missedAlertSettings=null;feedingSchedules=[];feedingSchedulesReady=false;nutritionTemplates=[];nutritionTemplatesReady=false;render();return;
     }
     const wasApproved=approved;
-    if(wasApproved){if(JSON.stringify(accessMember)!==JSON.stringify(member.data()))location.reload();return}
-    try{const policySnapshot=await fs.getDocFromServer(fs.doc(db,'accessControl','global'));if(epoch!==authEpoch)return;accessPolicy=policySnapshot.exists()?policySnapshot.data():null;accessMember=member.data()}catch{authStatus='unavailable';render();return}
+    if(wasApproved){const next=member.data();if(memberAccessKey(accessMember)!==memberAccessKey(next))refreshChangedAccess('member',memberAccessKey(next));else accessMember=next;return}
+    try{const policySnapshot=await fs.getDocFromServer(fs.doc(db,'accessControl','global'));if(epoch!==authEpoch||memberEvent!==memberEventNumber)return;accessPolicy=policySnapshot.exists()?policySnapshot.data():null;accessMember=member.data()}catch{if(epoch===authEpoch&&memberEvent===memberEventNumber){authStatus='unavailable';render()}return}
     approved=true;memberRole=member.data().role||'caregiver';authStatus='ready';render();
-    let seenPolicy=false;accessStop=fs.onSnapshot(fs.doc(db,'accessControl','global'),snapshot=>{if(snapshot.metadata.fromCache)return;const next=snapshot.exists()?snapshot.data():null;if(!seenPolicy){seenPolicy=true;if(JSON.stringify(next)!==JSON.stringify(accessPolicy))location.reload();return}location.reload()},()=>{location.reload()});extraUnsubs.push(()=>accessStop?.());
+    accessStop=fs.onSnapshot(fs.doc(db,'accessControl','global'),snapshot=>{if(epoch!==authEpoch||snapshot.metadata.fromCache)return;const next=snapshot.exists()?snapshot.data():null;if(policyAccessKey(next)!==policyAccessKey(accessPolicy))refreshChangedAccess('policy',policyAccessKey(next))},()=>{if(epoch===authEpoch)stopAccessOnError()});extraUnsubs.push(()=>accessStop?.());
     notifications?.setMember(u,[...(can('useMessages')?['message']:[]),...(can('viewAppointments')?['appointment']:[]),...(can('viewCare')?['care','medication','missed']:[])]);
     if(can('viewCare'))unsub=fs.onSnapshot(fs.collection(db,'entries'),{includeMetadataChanges:true},snapshot=>{if(epoch!==authEpoch||!approved)return;entries=snapshot.docs.map(d=>d.data());entriesReady=true;entriesError=false;entriesCached=!!snapshot.metadata.fromCache;render()},()=>{if(epoch===authEpoch){entriesReady=false;entriesError=true;render();toast('Could not load shared records. Check your connection.')}});
      if(page==='appointments'&&can('viewAppointments'))extraUnsubs.push(fs.onSnapshot(fs.collection(db,'doctors'),snapshot=>{if(epoch!==authEpoch||!approved)return;doctors=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));doctorsReady=true;doctorsError=false;render()},()=>{if(epoch!==authEpoch)return;doctors=[];doctorsReady=false;doctorsError=true;render()}));
