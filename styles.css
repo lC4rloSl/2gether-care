@@ -423,3 +423,15 @@ html[data-theme="christmas"] .card,html[data-theme="christmas"] .panel{backgroun
 .care-tool-tabs button{flex:none}.care-tool-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#536a83;line-height:1.5;margin-top:7px}
 .care-summary{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6;color:#263a50;background:#f5f8fb;border:1px solid #e2eaf2;border-radius:12px;padding:16px;max-height:55vh;overflow:auto}
 @media(max-width:700px){.care-tool-tabs{margin-right:-12px;padding-right:12px}.care-summary{max-height:45vh}}
+
+/* Keep team account actions together and tuck status changes into a menu. */
+@media(min-width:701px){.permissions-table-heading,.permissions-row{grid-template-columns:minmax(0,2fr) minmax(0,.9fr) minmax(75px,.8fr) max-content;gap:12px}}
+.permissions-actions{flex-wrap:nowrap;align-items:center;min-width:0}
+.permissions-actions>.button{white-space:nowrap;flex:none}
+.permissions-more{position:relative;flex:none}
+.permissions-more summary{display:grid;place-items:center;width:40px;height:40px;border:1px solid #dbe3ec;border-radius:10px;background:#fff;color:#536a83;list-style:none;cursor:pointer}
+.permissions-more summary::-webkit-details-marker{display:none}.permissions-more summary:focus-visible{outline:3px solid #5698de;outline-offset:2px}.permissions-more summary .line-icon{width:19px;height:19px}
+.permissions-more-menu{position:absolute;right:0;top:calc(100% + 5px);z-index:4;min-width:175px;padding:5px;background:#fff;border:1px solid #dce3eb;border-radius:11px;box-shadow:0 8px 24px #1e35542b}
+.permissions-more-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:7px;background:transparent;text-align:left;color:#405773;white-space:nowrap}.permissions-more-menu button:hover,.permissions-more-menu button:focus-visible{background:#f1f5fa}
+@media(min-width:701px) and (max-width:900px){.permissions-actions>.button{width:40px;min-width:40px;height:40px;padding:8px}.permissions-actions>.button span{display:none}}
+@media(max-width:700px){.permissions-actions{justify-content:flex-end}.permissions-actions>.button{padding:8px 10px;font-size:12px}.permissions-more summary{width:36px;height:36px}}
