@@ -1,4 +1,4 @@
-import { reportView } from './reports.js?v=reports-2';
+import { reportView } from './reports.js?v=reports-mobile-3';
 import { firebaseConfig, photoUploadsEnabled, webPushPublicKey } from './firebase-config.js?v=push-key-1';
 
 // Prevent accidental page pinch zoom on touch devices. The profile crop uses its own drag and slider controls.
@@ -7,6 +7,18 @@ if (navigator.maxTouchPoints > 0) {
   document.addEventListener('gesturestart', preventPageGesture, { passive: false });
   document.addEventListener('gesturechange', preventPageGesture, { passive: false });
 }
+
+// Keep the phone navigation anchored to the visible viewport after iOS resumes the app.
+function installMobileNavViewportSync(){
+ const nav=document.querySelector('.sidebar'),viewport=window.visualViewport;if(!nav)return;
+ let frame=0,timers=[];
+ function sync(){frame=0;if(window.innerWidth>700||!viewport){nav.style.removeProperty('--mobile-nav-bottom');return}const height=viewport.height,top=viewport.offsetTop,layoutHeight=window.innerHeight;if(!Number.isFinite(height)||height<=0||!Number.isFinite(top)||!Number.isFinite(layoutHeight))return;const offset=layoutHeight-(top+height);if(Math.abs(offset)>layoutHeight)return;nav.style.setProperty('--mobile-nav-bottom',`${Math.round(offset*100)/100}px`)}
+ function queue(){if(!frame)frame=requestAnimationFrame(sync)}
+ function resume(){if(document.visibilityState==='hidden')return;timers.forEach(clearTimeout);queue();timers=[setTimeout(queue,150),setTimeout(queue,600)]}
+ window.addEventListener('resize',queue);window.addEventListener('orientationchange',resume);window.addEventListener('pageshow',resume);document.addEventListener('visibilitychange',resume);
+ viewport?.addEventListener('resize',queue);viewport?.addEventListener('scroll',queue);resume();
+}
+installMobileNavViewportSync();
 
 const $ = s => document.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
