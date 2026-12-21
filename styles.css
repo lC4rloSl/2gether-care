@@ -504,3 +504,11 @@ button.task-completion{cursor:pointer}.task-completion svg{width:17px;height:17p
 
 /* The visible viewport can change after returning to the app or opening the keyboard. */
 @media screen and (max-width:700px){.sidebar{bottom:var(--mobile-nav-bottom,0px)}}
+
+/* Keep the app shell stationary during iOS overscroll; only the page content scrolls. */
+@media screen and (max-width:700px){
+ html:has(#app:not([hidden])),body:has(#app:not([hidden])){height:100%;overflow:hidden;overscroll-behavior:none}
+ body:has(#app:not([hidden])){position:fixed;inset:0;width:100%;height:100dvh}
+ #app:not([hidden]){height:100%;min-height:0;overflow:hidden}
+ #app:not([hidden])>main{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+}
