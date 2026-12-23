@@ -1,6 +1,6 @@
 // Santa laugh: canucklovingbrit, Freesound 110641 (CC0): https://freesound.org/people/canucklovingbrit/sounds/110641/
 // Seasonal decoration only: never blocks input or changes care records.
-const SANTA_SOUND='branding/santa-laugh-soft.m4a?v=soft-56';
+const SANTA_SOUND='branding/santa-laugh-quieter.m4a?v=quiet-57';
 let audioContext=null,buffer=null,bufferPromise=null,bufferUnavailable=false,source=null,fallbackAudio=null,pendingSound=null,flightTimer=null;
 function permitted(){try{return localStorage.getItem('2gether-theme')!=='classic'&&!matchMedia('(prefers-reduced-motion: reduce)').matches}catch{return false}}
 function context(){if(audioContext)return audioContext;try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass)audioContext=new AudioContextClass()}catch{}return audioContext}
