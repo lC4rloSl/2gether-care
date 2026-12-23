@@ -1,7 +1,8 @@
+// Santa laugh: canucklovingbrit, Freesound 110641 (CC0): https://freesound.org/people/canucklovingbrit/sounds/110641/
 // Seasonal decoration only: never blocks input or changes care records.
 let laugh=null,audioUnlocked=false,unlocking=false,pendingUntil=0,flightTimer=null;
 function permitted(){try{return localStorage.getItem('2gether-theme')!=='classic'&&!matchMedia('(prefers-reduced-motion: reduce)').matches}catch{return false}}
-function sound(){if(!laugh&&typeof Audio!=='undefined'){laugh=new Audio('branding/santa-laugh.wav');laugh.preload='auto';laugh.volume=.55}return laugh}
+function sound(){if(!laugh&&typeof Audio!=='undefined'){laugh=new Audio('branding/santa-laugh.mp3?v=real-51');laugh.preload='auto';laugh.volume=.55}return laugh}
 function tryLaugh(){const audio=sound();if(!audio)return;pendingUntil=Date.now()+4000;if(unlocking)return;try{audio.currentTime=0;audio.muted=false;const result=audio.play();if(result?.then)result.then(()=>{audioUnlocked=true;pendingUntil=0}).catch(()=>{});else {audioUnlocked=true;pendingUntil=0}}catch{/* Autoplay may be unavailable until a user gesture. */}}
 function unlockAudio(){if(audioUnlocked||unlocking||!permitted())return;const audio=sound();if(!audio)return;unlocking=true;try{audio.muted=true;const attempt=audio.play();Promise.resolve(attempt).then(()=>{audio.pause();audio.currentTime=0;audio.muted=false;audioUnlocked=true;unlocking=false;if(Date.now()<pendingUntil)tryLaugh()}).catch(()=>{audio.muted=false;unlocking=false})}catch{audio.muted=false;unlocking=false}}
 document.addEventListener('pointerdown',unlockAudio,{capture:true,passive:true});document.addEventListener('keydown',unlockAudio,{capture:true,passive:true});
