@@ -142,6 +142,10 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.scheduleChangeId)).data.newTimes == request.resource.data.times
         && getAfter(/databases/$(database)/documents/entries/$(request.resource.data.scheduleChangeId)).data.recordedByUid == request.auth.uid;
       allow delete: if false;
+      match /corrections/{correctionId} {
+        allow read: if can('viewCare');
+        allow write: if false;
+      }
       match /photos/{photoId} {
         allow read: if can('viewCare');
         allow create: if can('viewCare') && can('recordCare')

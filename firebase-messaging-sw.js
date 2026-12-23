@@ -22,7 +22,7 @@ firebase.initializeApp({
 firebase.messaging().onBackgroundMessage(payload => {
   const kind = ['message','appointment','medication','missed'].includes(payload.data?.kind) ? payload.data.kind : 'care';
   return self.registration.showNotification('2gether', {
-    body: kind === 'message' ? 'You have a new message.' : kind === 'appointment' ? 'You have an appointment assignment.' : kind === 'medication' ? 'A scheduled medication is coming up.' : kind === 'missed' ? 'A scheduled care recording needs review.' : 'A care journal update is available.',
+    body: kind === 'message' ? 'You have a new message.' : kind === 'appointment' ? 'You have an appointment assignment.' : kind === 'medication' ? (Number.isSafeInteger(Number(payload.data?.count)) && Number(payload.data.count)>1 ? `${Number(payload.data.count)} medications are scheduled.` : 'A scheduled medication is coming up.') : kind === 'missed' ? 'A scheduled care recording needs review.' : 'A care journal update is available.',
     icon: '/branding/icon-192.png',
     silent: false,
     data: { kind }

@@ -512,3 +512,13 @@ button.task-completion{cursor:pointer}.task-completion svg{width:17px;height:17p
  #app:not([hidden]){height:100%;min-height:0;overflow:hidden}
  #app:not([hidden])>main{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 }
+
+/* Keep recording forms within the phone screen and allow vertical scrolling. */
+@media screen and (max-width:700px){
+ .modal-overlay{padding:12px;min-width:0}
+ .modal{width:100%;max-width:100%;min-width:0;overflow-x:hidden;overflow-y:auto}
+ .modal form,.modal .form-grid,.modal .bp-grid,.modal .field,.modal .schedule-picker-button{min-width:0;max-width:100%}
+ .modal input,.modal select,.modal textarea{box-sizing:border-box;min-width:0;max-width:100%}
+ .modal input[type="date"],.modal input[type="datetime-local"],.modal input[type="time"]{display:block;width:100%;min-width:0}
+ .modal-actions{flex-wrap:wrap}
+}
