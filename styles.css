@@ -545,3 +545,8 @@ html[data-theme="christmas"] .hero::after{background-image:url("branding/christm
 html[data-theme="christmas"] .brand-logo,
 html[data-theme="christmas"] .mobile-brand img{border-radius:8px}
 html[data-theme="christmas"] .hero::after{border-radius:18%}
+
+/* Messages has its own full-screen navigation on phones. */
+@media screen and (max-width:700px){
+ body.messages-screen #app:not([hidden]) > .sidebar{display:none}
+}
