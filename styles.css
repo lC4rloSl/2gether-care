@@ -525,3 +525,15 @@ button.task-completion{cursor:pointer}.task-completion svg{width:17px;height:17p
 
 /* Mark the record or conversation opened from a notification. */
 .notification-source-highlight{outline:3px solid #b45b8b;outline-offset:3px;border-radius:10px}
+
+/* Christmas Santa flyover and a white and gold sparkle trail. */
+.santa-flyover{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none}
+.santa-flyover-sleigh{position:absolute;top:var(--santa-height,18vh);left:0;width:clamp(270px,45vw,620px);animation:santa-fly-across 4.6s linear both;will-change:transform}
+.santa-flyover-sleigh img{position:relative;z-index:1;display:block;width:100%;height:auto;filter:drop-shadow(0 3px 5px #7a4e2b50)}
+.santa-dust-trail{position:absolute;left:3%;top:66%;width:1px;height:1px}
+.santa-dust{position:absolute;left:var(--dust-x);top:var(--dust-y);width:var(--dust-size);height:var(--dust-size);background:var(--dust-color);border-radius:50%;box-shadow:0 0 5px 2px var(--dust-color);animation:santa-dust-twinkle .8s ease-in-out var(--dust-delay) infinite alternate}
+.santa-dust:nth-child(3n){border-radius:0;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+@keyframes santa-fly-across{0%{transform:translate3d(calc(-100% - 20px),0,0) rotate(-3deg)}40%{transform:translate3d(35vw,-14px,0) rotate(2deg)}70%{transform:translate3d(75vw,8px,0) rotate(-2deg)}100%{transform:translate3d(calc(100vw + 190px),-18px,0) rotate(2deg)}}
+@keyframes santa-dust-twinkle{from{opacity:.3;transform:scale(.65)}to{opacity:1;transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){.santa-flyover{display:none}}
+@media print{.santa-flyover{display:none!important}}
