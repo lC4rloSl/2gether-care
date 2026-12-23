@@ -1,4 +1,4 @@
-import { playSantaFlight, stopSantaFlight, startSantaOnOpening } from './santa.js?v=santa-51';
+import { playSantaFlight, stopSantaFlight, startSantaOnOpening } from './santa.js?v=santa-56';
 import { reportView } from './reports.js?v=reports-mobile-3';
 import { firebaseConfig, photoUploadsEnabled, webPushPublicKey } from './firebase-config.js?v=push-key-1';
 
@@ -35,9 +35,15 @@ const requestedSettingsSection = new URLSearchParams(location.search || '').get(
 const settingsSection = ['team','permissions','missed','feeding','handoff','notifications','theme','account','privacy'].includes(requestedSettingsSection) ? requestedSettingsSection : '';
 const themeKey = '2gether-theme';
 function currentTheme(){try{return localStorage.getItem(themeKey)==='classic'?'classic':'christmas'}catch{return 'christmas'}}
+function applySeasonalBranding(theme,root=document){
+ const festive=theme==='christmas',logo=festive?'branding/christmas-snow-logo.png':'branding/2gether-logo.png',icon=festive?'branding/christmas-snow-icon.png':'branding/2gether-icon.png';
+ root.querySelectorAll('img').forEach(img=>{const src=img.getAttribute('src');if(['branding/2gether-logo.png','branding/christmas-logo.png','branding/christmas-snow-logo.png','branding/christmas-flat-logo.png'].includes(src))img.setAttribute('src',logo);else if(['branding/2gether-icon.png','branding/christmas-icon.png','branding/christmas-snow-icon.png','branding/christmas-flat-icon.png'].includes(src))img.setAttribute('src',icon)});
+ if(root===document)document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(link=>link.setAttribute('href',icon));
+}
 function applyTheme(theme){
  if(theme!=='christmas')stopSantaFlight();
  document.documentElement?.setAttribute('data-theme',theme);
+ applySeasonalBranding(theme);
  document.querySelector('.snowfall')?.remove();
  if(theme!=='christmas'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const snow=document.createElement('div');snow.className='snowfall';snow.setAttribute('aria-hidden','true');
@@ -229,6 +235,7 @@ function renderGate(){
  } else {
   root.innerHTML='<div class="gate-message"><img class="login-logo" src="branding/2gether-logo.png" alt="2gether"><p>Checking your care team access…</p></div>';
  }
+ applySeasonalBranding(currentTheme(),root);
  return false;
 }
 // Shared care tools use the same access policy as existing care records.

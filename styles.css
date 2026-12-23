@@ -537,3 +537,6 @@ button.task-completion{cursor:pointer}.task-completion svg{width:17px;height:17p
 @keyframes santa-dust-twinkle{from{opacity:.3;transform:scale(.65)}to{opacity:1;transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){.santa-flyover{display:none}}
 @media print{.santa-flyover{display:none!important}}
+
+/* Seasonal heart artwork follows the Christmas theme. */
+html[data-theme="christmas"] .hero::after{background-image:url("branding/christmas-snow-icon.png")}
