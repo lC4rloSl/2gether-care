@@ -565,3 +565,6 @@ html[data-theme="christmas"] .hero::after{border-radius:18%}
  body.messages-screen .messages-shell .conversation-header .chat-back span{display:none}
  body.messages-screen .messages-shell .message-thread{padding-top:calc(112px + env(safe-area-inset-top,0px))}
 }
+
+/* Optional declined positions in blood-pressure recording and corrections. */
+.bp-position{margin:16px 0}.bp-position-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.bp-decline{display:flex;align-items:center;gap:8px;color:#526b84;font-weight:600;cursor:pointer}.bp-decline input{width:18px;height:18px;accent-color:#a92968}.bp-position-fields{margin:0;padding:0;border:0;min-width:0}.bp-position-fields:disabled{opacity:.5}
