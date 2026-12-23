@@ -1,4 +1,4 @@
-import { playSantaFlight, stopSantaFlight, startSantaOnOpening } from './santa.js?v=santa-58';
+import { playSantaFlight, stopSantaFlight, startSantaOnOpening } from './santa.js?v=santa-59';
 import { reportView } from './reports.js?v=reports-mobile-3';
 import { firebaseConfig, photoUploadsEnabled, webPushPublicKey } from './firebase-config.js?v=push-key-1';
 
