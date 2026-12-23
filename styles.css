@@ -550,3 +550,18 @@ html[data-theme="christmas"] .hero::after{border-radius:18%}
 @media screen and (max-width:700px){
  body.messages-screen #app:not([hidden]) > .sidebar{display:none}
 }
+
+/* Center the phone conversation identity over a softly fading glass header. */
+@media screen and (max-width:700px){
+ body.messages-screen .messages-shell.show-chat .conversation-panel{position:relative;padding-top:0}
+ body.messages-screen .messages-shell .conversation-header{position:absolute;inset:0 0 auto;z-index:2;min-height:0;height:calc(108px + env(safe-area-inset-top,0px));padding:calc(8px + env(safe-area-inset-top,0px)) 60px 12px;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;background:transparent;border:0;text-align:center}
+ body.messages-screen .messages-shell .conversation-header::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,rgba(255,249,252,.8),rgba(255,249,252,.45) 70%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 55%,transparent 100%);pointer-events:none}
+ html[data-theme="classic"] body.messages-screen .messages-shell .conversation-header::before{background:linear-gradient(to bottom,rgba(255,255,255,.8),rgba(255,255,255,.45) 70%,transparent)}
+ body.messages-screen .messages-shell .conversation-header .conversation-avatar{width:54px;height:54px;font-size:20px}
+ body.messages-screen .messages-shell .conversation-header>div{max-width:100%;min-width:0}
+ body.messages-screen .messages-shell .conversation-header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ body.messages-screen .messages-shell .conversation-header small{display:none}
+ body.messages-screen .messages-shell .conversation-header .chat-back{top:calc(16px + env(safe-area-inset-top,0px));left:16px;width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(235,238,243,.8)}
+ body.messages-screen .messages-shell .conversation-header .chat-back span{display:none}
+ body.messages-screen .messages-shell .message-thread{padding-top:calc(112px + env(safe-area-inset-top,0px))}
+}
