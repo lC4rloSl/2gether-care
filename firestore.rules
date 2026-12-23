@@ -122,7 +122,7 @@ service cloud.firestore {
         && (request.resource.data.type != 'medication_status' || (
           request.resource.data.keys().hasOnly(['id', 'type', 'medicationId', 'name', 'status', 'notes', 'recordedAt', 'recordedBy', 'recordedByUid'])
           && request.resource.data.medicationId is string
-          && request.resource.data.status in ['active', 'no_longer_using', 'no_longer_prescribed']
+          && request.resource.data.status in ['active', 'no_longer_using', 'no_longer_prescribed', 'duplicate']
           && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000
           && request.resource.data.recordedAt is string
           && request.resource.data.name == get(/databases/$(database)/documents/entries/$(request.resource.data.medicationId)).data.name
@@ -343,7 +343,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/entries/$(medicationId))
         && get(/databases/$(database)/documents/entries/$(medicationId)).data.type == 'medication'
         && request.resource.data.keys().hasOnly(['status', 'changedByUid', 'changedByName', 'changedAt', 'changeId'])
-        && request.resource.data.status in ['active', 'no_longer_using', 'no_longer_prescribed']
+        && request.resource.data.status in ['active', 'no_longer_using', 'no_longer_prescribed', 'duplicate']
         && request.resource.data.changedByUid == request.auth.uid
         && request.resource.data.changedByName is string && request.resource.data.changedByName.size() > 0 && request.resource.data.changedByName.size() <= 100
         && request.resource.data.changedAt == request.time
