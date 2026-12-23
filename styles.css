@@ -540,3 +540,8 @@ button.task-completion{cursor:pointer}.task-completion svg{width:17px;height:17p
 
 /* Seasonal heart artwork follows the Christmas theme. */
 html[data-theme="christmas"] .hero::after{background-image:url("branding/christmas-snow-icon.png")}
+
+/* Round the edges of the seasonal artwork in the header and hero. */
+html[data-theme="christmas"] .brand-logo,
+html[data-theme="christmas"] .mobile-brand img{border-radius:8px}
+html[data-theme="christmas"] .hero::after{border-radius:18%}
