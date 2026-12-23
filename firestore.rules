@@ -307,12 +307,19 @@ service cloud.firestore {
     match /nutritionTemplates/{templateId} {
       allow read: if can('viewCare');
       allow create: if can('viewCare') && can('recordCare')
-        && request.resource.data.keys().hasOnly(['item', 'amount', 'createdByUid', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['item', 'amount', 'route', 'active', 'createdByUid', 'createdAt'])
+        && (!('route' in request.resource.data) || request.resource.data.route in ['G-tube', 'By mouth'])
+        && (!('active' in request.resource.data) || request.resource.data.active == true)
         && request.resource.data.item is string && request.resource.data.item.size() > 0 && request.resource.data.item.size() <= 200
         && request.resource.data.amount is string && request.resource.data.amount.size() > 0 && request.resource.data.amount.size() <= 100
         && request.resource.data.createdByUid == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if can('viewCare') && can('recordCare')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'updatedByUid', 'updatedAt'])
+        && request.resource.data.active is bool
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
     match /feedingSchedules/{scheduleId} {
       allow read: if can('viewCare');
