@@ -522,3 +522,6 @@ button.task-completion{cursor:pointer}.task-completion svg{width:17px;height:17p
  .modal input[type="date"],.modal input[type="datetime-local"],.modal input[type="time"]{display:block;width:100%;min-width:0}
  .modal-actions{flex-wrap:wrap}
 }
+
+/* Mark the record or conversation opened from a notification. */
+.notification-source-highlight{outline:3px solid #b45b8b;outline-offset:3px;border-radius:10px}
