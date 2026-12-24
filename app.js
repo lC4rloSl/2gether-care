@@ -974,7 +974,7 @@ render();
 if(firebaseConfig){
  try{
   const [appApi,authModule,firestore,storageModule]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),photoUploadsEnabled?import('https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js'):Promise.resolve(null)]);
-  const app=appApi.initializeApp(firebaseConfig);authApi=authModule;fs=firestore;auth=authApi.getAuth(app);db=fs.getFirestore(app);if(storageModule){storageApi=storageModule;storage=storageApi.getStorage(app)}try{const module=await import('./notifications.js?v=message-preview-74');notifications=module.createNotifications({app,auth,fs,publicKey:webPushPublicKey})}catch{console.warn('Notifications are unavailable.')}entries=[];render();
+  const app=appApi.initializeApp(firebaseConfig);authApi=authModule;fs=firestore;auth=authApi.getAuth(app);db=fs.getFirestore(app);if(storageModule){storageApi=storageModule;storage=storageApi.getStorage(app)}try{const module=await import('./notifications.js?v=notification-select-78');notifications=module.createNotifications({app,auth,fs,publicKey:webPushPublicKey})}catch{console.warn('Notifications are unavailable.')}entries=[];render();
   authApi.onAuthStateChanged(auth,u=>{
    const epoch=++authEpoch;notifications?.clear();careToolsReset();
    if(profilePhotoUrl)URL.revokeObjectURL(profilePhotoUrl);profilePhotoUrl=null;
