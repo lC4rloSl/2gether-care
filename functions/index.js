@@ -154,7 +154,7 @@ exports.createCaregiverResetLink = onCall({ region: 'us-central1', maxInstances:
   }
 });
 
-// Push previews include only the caregiver name and care-update type, not care values or message text.
+// Message push previews are delivered to eligible recipients; phone settings control lock-screen visibility.
 const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 
@@ -178,7 +178,7 @@ async function notifyMember(uid, kind, sourceId, details = {}) {
   try {
     const noteData = { kind, createdAt: FieldValue.serverTimestamp(), read: false };
     if (kind === 'care') {noteData.entryId = sourceId; noteData.actorName=String(details.actorName||'A caregiver').trim().slice(0,100)||'A caregiver'; if (['vitals','measurement','nutrition','medication','given','medication_status','medication_schedule','refusal','shower'].includes(details.entryType)) noteData.entryType = details.entryType;}
-    if (kind === 'message' && typeof details.conversation === 'string') {noteData.conversation=details.conversation;noteData.messageId=sourceId;}
+    if (kind === 'message' && typeof details.conversation === 'string') {noteData.conversation=details.conversation;noteData.messageId=details.messageId||sourceId;}
     if (kind === 'appointment' && typeof details.appointmentId === 'string') noteData.appointmentId=details.appointmentId;
     if (kind === 'missed') noteData.slotId=sourceId;
     if (kind === 'medication' && typeof details.scheduledTime === 'string') noteData.scheduledTime=details.scheduledTime;
@@ -195,7 +195,7 @@ async function notifyMember(uid, kind, sourceId, details = {}) {
     const valid = batch.filter(doc => typeof doc.data().token === 'string' && doc.data().token.length > 0);
     if (!valid.length) continue;
     try {
-      const response = await getMessaging().sendEachForMulticast({ tokens: valid.map(doc => doc.data().token), data: { kind, ...(kind==='care'?{entryId:sourceId,entryType:details.entryType||'',actorName:String(details.actorName||'A caregiver').trim().slice(0,100)||'A caregiver'}:{}), ...(kind==='message'&&details.conversation?{conversation:details.conversation,messageId:sourceId}:{}), ...(kind==='appointment'&&details.appointmentId?{appointmentId:details.appointmentId}:{}), ...(kind==='missed'?{slotId:sourceId,target:details.target||'history'}:{}), ...(kind==='medication'&&details.scheduledTime?{scheduledTime:details.scheduledTime}:{}), ...(kind === 'medication' && Number.isSafeInteger(details.count) && details.count > 0 ? {count:String(details.count)} : {}) } });
+      const response = await getMessaging().sendEachForMulticast({ tokens: valid.map(doc => doc.data().token), data: { kind, ...(kind==='care'?{entryId:sourceId,entryType:details.entryType||'',actorName:String(details.actorName||'A caregiver').trim().slice(0,100)||'A caregiver'}:{}), ...(kind==='message'&&details.conversation?{conversation:details.conversation,messageId:details.messageId||sourceId,messagePreview:details.messagePreview||'',senderName:details.senderName||'Care team member'}:{}), ...(kind==='appointment'&&details.appointmentId?{appointmentId:details.appointmentId}:{}), ...(kind==='missed'?{slotId:sourceId,target:details.target||'history'}:{}), ...(kind==='medication'&&details.scheduledTime?{scheduledTime:details.scheduledTime}:{}), ...(kind === 'medication' && Number.isSafeInteger(details.count) && details.count > 0 ? {count:String(details.count)} : {}) } });
       await Promise.all(response.responses.map((result, index) => {
         if (result.success) return null;
         if (['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(result.error?.code)) return valid[index].ref.delete();
@@ -206,10 +206,22 @@ async function notifyMember(uid, kind, sourceId, details = {}) {
   }
 }
 
+async function messagePushDetails(message) {
+  const compact=(value,limit)=>Array.from(typeof value==='string'?value.replace(/[\u0000-\u001f\u007f]+/g,' ').trim():'').slice(0,limit).join('');
+  let senderName='Care team member';
+  try { const profile=await getFirestore().doc(`profiles/${message.senderUid}`).get();if(profile.exists)senderName=compact(profile.data()?.name,80)||senderName; } catch { /* A missing profile must not prevent delivery. */ }
+  return {senderName,messagePreview:compact(message.text,180)||(message.photoPath?'Sent a photo':'New message')};
+}
 exports.notifyNewMessage = onDocumentCreated({ document: 'messages/{messageId}', region: 'us-central1', maxInstances: 5 }, async event => {
   const message = event.data?.data();
-  if (!message || typeof message.recipientUid !== 'string' || message.recipientUid === message.senderUid) return;
-  await notifyMember(message.recipientUid, 'message', event.params.messageId, {conversation:message.senderUid});
+  if (!message || typeof message.senderUid !== 'string' || typeof message.recipientUid !== 'string' || message.recipientUid === message.senderUid) return;
+  const details=await messagePushDetails(message);
+  await notifyMember(message.recipientUid, 'message', event.params.messageId, {...details,conversation:message.senderUid});
+});
+exports.notifyNewTeamMessage = onDocumentCreated({ document: 'teamMessages/{messageId}', region: 'us-central1', maxInstances: 5 }, async event => {
+  const message=event.data?.data();if(!message||typeof message.senderUid!=='string')return;
+  const details=await messagePushDetails(message),members=await getFirestore().collection('members').get();
+  await Promise.all(members.docs.filter(member=>member.id!==message.senderUid).map(member=>notifyMember(member.id,'message',`team_${event.params.messageId}`,{...details,conversation:'__care_team__',messageId:event.params.messageId})));
 });
 
 // Notify only caregivers newly assigned in this appointment change.
