@@ -1,0 +1,66 @@
+const {test,expect} = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+const output = '/tmp/2gether-mobile-preview';
+test('phone-sized report overview and detail use sample data', async ({page}) => {
+ await page.route('**/*', route => /^http:\/\/127\.0\.0\.1:4173\//.test(route.request().url()) ? route.continue() : route.abort());
+ const response=await page.goto('/tools/mobile-preview/fixture.html');
+ expect(response.headers()['x-2gether-preview']).toBe('sample');
+ await expect(page.getByRole('link',{name:/Blood pressure/})).toBeVisible();
+ await expect(page.getByRole('link',{name:/Oxygen saturation/})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ fs.mkdirSync(output,{recursive:true});
+ await page.screenshot({path:path.join(output,'reports-overview.png')});
+ await page.getByRole('link',{name:/Blood pressure/}).click();
+ await expect(page.getByRole('heading',{name:'Blood pressure',exact:true})).toBeVisible();
+ await expect(page.getByRole('group',{name:'Report period'})).toBeVisible();
+ await expect(page.getByLabel('Reading position')).toBeVisible();
+ await expect(page.locator('.report-detail-current .report-card-value')).toContainText('122/78');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ await page.screenshot({path:path.join(output,'blood-pressure-detail.png')});
+ await page.getByRole('link',{name:'Back to care reports'}).click();
+ await page.getByRole('link',{name:/Oxygen saturation/}).click();
+ await expect(page.getByRole('heading',{name:'Oxygen saturation',exact:true})).toBeVisible();
+ await expect(page.getByLabel('Reading position')).toHaveCount(0);
+});
+
+test('report graphs show calendar axes and inspect actual readings', async ({page}) => {
+ await page.route('**/*', route => /^http:\/\/127\.0\.0\.1:4173\//.test(route.request().url()) ? route.continue() : route.abort());
+ await page.goto('/tools/mobile-preview/fixture.html?report=pulse');
+ await page.getByRole('button',{name:'Today',exact:true}).click();
+ let chart=page.locator('[data-report-chart]').first(), svg=chart.locator('[data-chart-svg]');
+ await chart.scrollIntoViewIfNeeded();
+ expect(await chart.locator('.report-chart-x-label').count()).toBe(7);
+ await expect(chart.locator('.report-chart-x-label').first()).toContainText(/12\s*AM/i);
+ expect(await chart.locator('svg > g').count()).toBeGreaterThanOrEqual(4);
+ const box=await svg.boundingBox();
+ await page.mouse.move(box.x+box.width*.25,box.y+box.height*.5);
+ await page.mouse.down();await page.mouse.move(box.x+box.width*.85,box.y+box.height*.5,{steps:8});await page.mouse.up();
+ await expect(chart.locator('[data-chart-tooltip]')).toContainText('72 bpm');
+ await expect(chart.locator('[data-chart-tooltip]')).toContainText('Sample caregiver');
+ await expect(svg).toHaveAttribute('aria-valuetext',/72 bpm/);
+ await svg.focus();await page.keyboard.press('Home');await expect(chart.locator('[data-chart-tooltip]')).toBeVisible();
+ await page.getByRole('button',{name:'7 days',exact:true}).click();
+ chart=page.locator('[data-report-chart]').first();
+ const labels=await chart.locator('.report-chart-x-label').allTextContents();
+ const expected=await page.evaluate(()=>{const first=new Date();first.setHours(0,0,0,0);first.setDate(first.getDate()-6);return Array.from({length:7},(_,i)=>{const d=new Date(first);d.setDate(d.getDate()+i);return d.toLocaleDateString([],{weekday:'short'})})});
+ expect(labels).toEqual(expected);
+ await chart.scrollIntoViewIfNeeded();svg=chart.locator('[data-chart-svg]');
+ await svg.focus();await page.keyboard.press('Home');await expect(chart.locator('[data-chart-tooltip]')).toContainText('76 bpm');
+ await page.keyboard.press('End');await expect(chart.locator('[data-chart-tooltip]')).toContainText('72 bpm');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ fs.mkdirSync(output,{recursive:true});await page.screenshot({path:path.join(output,'pulse-graph.png')});
+});
+
+test('blood pressure, converted units and daily counts remain truthful', async ({page}) => {
+ await page.goto('/tools/mobile-preview/fixture.html?report=blood-pressure');
+ let chart=page.locator('[data-report-chart]').first();await chart.locator('[data-chart-svg]').focus();await page.keyboard.press('End');
+ await expect(chart.locator('[data-chart-tooltip]')).toContainText('122/78 mmHg · lying');
+ await page.goto('/tools/mobile-preview/fixture.html?report=weight');
+ chart=page.locator('[data-report-chart]').first();await chart.locator('[data-chart-svg]').focus();await page.keyboard.press('Home');
+ await expect(chart.locator('[data-chart-tooltip]')).toContainText('52 kg (114.64 lb plotted)');
+ await page.goto('/tools/mobile-preview/fixture.html?report=nutrition');
+ chart=page.locator('[data-report-chart]').first();await chart.locator('[data-chart-svg]').focus();await page.keyboard.press('Home');
+ await expect(chart.locator('[data-chart-tooltip]')).toContainText('1 recorded entry');
+ await expect(chart.locator('[data-chart-tooltip]')).not.toContainText(/12:00/);
+});

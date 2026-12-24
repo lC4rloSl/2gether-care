@@ -1,5 +1,5 @@
 import { playSantaFlight, stopSantaFlight, startSantaOnOpening } from './santa.js?v=santa-63';
-import { reportView } from './reports.js?v=report-pages-69';
+import { reportView, attachReportCharts } from './reports.js?v=report-graphs-70';
 import { firebaseConfig, photoUploadsEnabled, webPushPublicKey } from './firebase-config.js?v=push-key-1';
 
 // Prevent accidental page pinch zoom on touch devices. The profile crop uses its own drag and slider controls.
@@ -388,6 +388,7 @@ function render(){
  const permissionSearchInput=page==='settings'&&settingsSection==='permissions'?$('#permissions-search'):null,permissionSearchFocus=permissionSearchInput&&document.activeElement===permissionSearchInput?{start:permissionSearchInput.selectionStart,end:permissionSearchInput.selectionEnd}:null;
  const taskSearchInput=page==='tasks'?$('#task-search'):null,taskSearchFocus=taskSearchInput&&document.activeElement===taskSearchInput?{start:taskSearchInput.selectionStart,end:taskSearchInput.selectionEnd}:null;
  $('#content').innerHTML=html;
+ if(page==='care-tools' && careToolSection==='reports')attachReportCharts($('#content'));
  const hideControls=(selector)=>document.querySelectorAll(selector).forEach(el=>{el.hidden=true});
  if(!can('recordCare'))hideControls('[data-add="vitals"],[data-add="measurement"],[data-add="nutrition"],[data-add="nutrition-template"],[data-add="choose-medication"],[data-nutrition-template-status],[data-add="refusal"],[data-add="shower"],[data-give],[data-refuse-medication]');
  if(!can('recordCare')||!can('manageMedications'))hideControls('[data-add="medication"]');

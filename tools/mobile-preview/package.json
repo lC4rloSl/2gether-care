@@ -1,0 +1,11 @@
+{
+  "name": "2gether-mobile-preview",
+  "private": true,
+  "scripts": {
+    "preview": "node server.cjs",
+    "test": "playwright test --config=playwright.config.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="christmas">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <base href="/"><title>2gether mobile preview — sample data</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app"><aside class="sidebar"><div class="brand"><img class="brand-logo" src="branding/christmas-snow-logo.png" alt="2gether"><span class="brand-caption">SAMPLE PREVIEW</span></div><nav id="nav"><button class="nav-item"><span class="nav-icon"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="icons.svg#overview"></use></svg></span>Overview</button><button class="nav-item"><span class="nav-icon"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="icons.svg#vitals"></use></svg></span>Vitals</button><button class="nav-item"><span class="nav-icon"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="icons.svg#nutrition"></use></svg></span>Nutrition</button><button class="nav-item"><span class="nav-icon"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="icons.svg#medications"></use></svg></span>Medications</button><button class="nav-item active"><span class="nav-icon"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="icons.svg#more"></use></svg></span>More</button></nav></aside>
+<main><header class="topbar"><div class="mobile-brand"><img src="branding/christmas-snow-logo.png" alt="2gether"></div><div class="top-actions"><span>Sample preview</span></div></header><div class="content"><div id="preview-context"><div class="page-heading"><div><div class="eyebrow">SAMPLE DATA</div><h1>Care tools</h1><p>Local layout preview</p></div></div><div class="tabs care-tool-tabs"><button class="active">Reports</button></div></div><div id="preview-report"></div></div></main></div>
+<script type="module">
+import { reportView, attachReportCharts } from '/reports.js';
+// Synthetic entries only. This fixture does not connect to Firebase.
+const now = new Date(), at = days => new Date(now.getTime() - days * 86400000).toISOString();
+const entries = [
+ {type:'vitals',occurredAt:at(0),lyingSys:'122',lyingDia:'78',lyingPulse:'72',sittingSys:'118',sittingDia:'76',sittingPulse:'74',standingSys:'115',standingDia:'72',standingPulse:'78',oxygenSaturation:'97',weight:52,weightUnit:'kg',temperature:36.8,temperatureUnit:'C',recordedBy:'Sample caregiver'},
+ {type:'vitals',occurredAt:at(2),lyingSys:'118',lyingDia:'75',lyingPulse:'76',sittingSys:'116',sittingDia:'74',sittingPulse:'75',standingSys:'113',standingDia:'70',standingPulse:'79',oxygenSaturation:'96',recordedBy:'Sample caregiver'},
+ {type:'nutrition',occurredAt:at(1),item:'Sample formula',amount:'200 mL',route:'G-tube',recordedBy:'Sample caregiver'},
+ {type:'shower',occurredAt:at(3),notes:'Sample entry',recordedBy:'Sample caregiver'}
+];
+let days='30',position='lying',route='all';
+const view = () => new URLSearchParams(location.search).get('report') || '';
+function render(){const selected=view();document.querySelector('#preview-context').hidden=!!selected;document.querySelector('#preview-report').innerHTML=reportView(entries,{view:selected,days,position,route,now});attachReportCharts(document.querySelector('#preview-report'));}
+document.addEventListener('click',event=>{const card=event.target.closest('.report-card-link');if(card){event.preventDefault();const selected=new URL(card.href).searchParams.get('report');history.pushState({},'',`/tools/mobile-preview/fixture.html?report=${encodeURIComponent(selected)}`);render();document.querySelector('#app > main')?.scrollTo(0,0);return}const back=event.target.closest('.report-detail-back');if(back){event.preventDefault();history.pushState({},'','/tools/mobile-preview/fixture.html');render();document.querySelector('#app > main')?.scrollTo(0,0);return}const period=event.target.closest('[data-report-period]');if(period){days=period.dataset.reportPeriod;render();return}if(event.target.closest('[data-print-report]'))window.print()});
+document.addEventListener('change',event=>{if(event.target.id==='report-position')position=event.target.value;else if(event.target.id==='report-route')route=event.target.value;else return;render()});
+window.addEventListener('popstate',render);render();
+</script></body></html>
