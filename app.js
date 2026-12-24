@@ -1,5 +1,5 @@
 import { playSantaFlight, stopSantaFlight, startSantaOnOpening } from './santa.js?v=santa-63';
-import { reportView, attachReportCharts } from './reports.js?v=report-graphs-70';
+import { reportView, attachReportCharts, printReport, showReportPrintHelp, copyReportPrintLink } from './reports.js?v=report-print-73';
 import { firebaseConfig, photoUploadsEnabled, webPushPublicKey } from './firebase-config.js?v=push-key-1';
 
 // Prevent accidental page pinch zoom on touch devices. The profile crop uses its own drag and slider controls.
@@ -245,9 +245,10 @@ function renderGate(){
 }
 // Shared care tools use the same access policy as existing care records.
 const validReportViews=['blood-pressure','pulse','oxygen','weight','temperature','nutrition','showers'], requestedReport=typeof notificationParams==='undefined'?'':notificationParams.get('report')||'', reportDetail=validReportViews.includes(requestedReport)?requestedReport:'', requestedCareSection=typeof notificationParams==='undefined'?'':notificationParams.get('section')||'';
-let careToolSection=reportDetail||requestedCareSection==='reports'?'reports':'today', reportDays='30', reportPosition='lying', reportRoute='all', careTasks=[], careHandoffs=[], careResources=[], visitPlans={}, handoffConfig=null, careToolsReady=false, careToolsError=false, visitPlansReady=false;
+const initialReportDays=['1','7','30','90','all'].includes(notificationParams.get('days'))?notificationParams.get('days'):'30',initialReportPosition=['all','lying','sitting','standing'].includes(notificationParams.get('position'))?notificationParams.get('position'):'lying',initialReportRoute=['all','G-tube','By mouth'].includes(notificationParams.get('route'))?notificationParams.get('route'):'all';
+let careToolSection=reportDetail||requestedCareSection==='reports'?'reports':'today', reportDays=initialReportDays, reportPosition=initialReportPosition, reportRoute=initialReportRoute, careTasks=[], careHandoffs=[], careResources=[], visitPlans={}, handoffConfig=null, careToolsReady=false, careToolsError=false, visitPlansReady=false;
 let careToolsLoaded=new Set(), careToolsCached=new Set(), summaryDays=7, taskDeleteTarget=null;
-function careToolsReset(){careTasks=[];careHandoffs=[];careResources=[];visitPlans={};handoffConfig=null;careToolsReady=false;careToolsError=false;visitPlansReady=false;careToolsLoaded=new Set();careToolsCached=new Set();reportDays='30';reportPosition='lying';reportRoute='all';taskDeleteTarget=null;taskSearch='';taskAssigneeFilter='everyone'}
+function careToolsReset(){careTasks=[];careHandoffs=[];careResources=[];visitPlans={};handoffConfig=null;careToolsReady=false;careToolsError=false;visitPlansReady=false;careToolsLoaded=new Set();careToolsCached=new Set();reportDays=initialReportDays;reportPosition=initialReportPosition;reportRoute=initialReportRoute;taskDeleteTarget=null;taskSearch='';taskAssigneeFilter='everyone'}
 function markCareToolsCache(key,snapshot){if(snapshot.metadata.fromCache)careToolsCached.add(key);else careToolsCached.delete(key)}
 function careMemberName(uid){if(!uid)return 'Unassigned';return teamMembers?.find(person=>person.uid===uid)?.name||teamMembers?.find(person=>person.uid===uid)?.email||profiles.find(person=>person.id===uid)?.name||'Team member'}
 function careAssigneeField(label,selected=''){
@@ -324,8 +325,8 @@ document.addEventListener('click',async event=>{
  if(event.target.closest('[data-copy-care-summary]')){if(!entriesReady||!medicationStatusesReady||entriesCached||medicationStatusesCached)return;try{await navigator.clipboard.writeText(careSummary());toast('Summary copied.')}catch{toast('Could not copy the summary. Select the text and copy it instead.')}return}
 });
 document.addEventListener('click',event=>{const button=event.target.closest('[data-report-period]');if(!button)return;const days=button.dataset.reportPeriod;if(!['1','7','30','90','all'].includes(days))return;reportDays=days;render()});
-document.addEventListener('change',event=>{if(event.target.id==='report-position'&&['lying','sitting','standing'].includes(event.target.value))reportPosition=event.target.value;else if(event.target.id==='report-route'&&['all','G-tube','By mouth'].includes(event.target.value))reportRoute=event.target.value;else return;render()});
-document.addEventListener('click',event=>{if(!event.target.closest('[data-print-report]'))return;if(!entriesReady||entriesError||entriesCached){toast('Reconnect to print the latest care records.');return}window.print()});
+document.addEventListener('change',event=>{if(event.target.id==='report-position'&&['all','lying','sitting','standing'].includes(event.target.value))reportPosition=event.target.value;else if(event.target.id==='report-route'&&['all','G-tube','By mouth'].includes(event.target.value))reportRoute=event.target.value;else return;render()});
+document.addEventListener('click',event=>{const options={days:reportDays,position:reportPosition,route:reportRoute};if(event.target.closest('[data-print-report]')){if(!entriesReady||entriesError||entriesCached){toast('Reconnect to print the latest care records.');return}printReport(options)}else if(event.target.closest('[data-report-print-help]')){event.target.closest('details').open=false;showReportPrintHelp(options)}else if(event.target.closest('[data-copy-report-link]'))copyReportPrintLink();else if(event.target.closest('[data-close-report-print-help]'))event.target.closest('[data-report-print-fallback]').hidden=true});
 document.addEventListener('change',event=>{if(event.target.id==='care-summary-days'){summaryDays=Number(event.target.value)===30?30:7;render()}});
 
 let tasksGrouping='status',taskSearch='',taskAssigneeFilter='everyone',taskSort='due',taskSortDirection='asc';
@@ -574,7 +575,7 @@ function messagesPage(){
  const sortMessages=list=>[...list].sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
  const ordered=sortMessages(messages), groupOrdered=sortMessages(groupMessages);
  const people=[...known.values()].sort((a,b)=>{const last=id=>ordered.filter(m=>m.senderUid===id||m.recipientUid===id).at(-1)?.createdAt?.seconds||0;return last(b.id)-last(a.id)||(a.name||'').localeCompare(b.name||'')});
- if(notificationLink.conversation&&!notificationLink.conversationOpened&&known.has(notificationLink.conversation)){messageConversation=notificationLink.conversation;messageView='chat';messageScrollBottom=false;notificationLink.conversationOpened=true}
+ if(notificationLink.conversation&&!notificationLink.conversationOpened&&(notificationLink.conversation===groupId||known.has(notificationLink.conversation))){messageConversation=notificationLink.conversation;messageView='chat';messageScrollBottom=false;notificationLink.conversationOpened=true}
  if(messageConversation!==groupId&&!known.has(messageConversation)){messageConversation=groupId;messageReply=''}
  const isGroup=messageConversation===groupId, person=isGroup?{id:groupId,name:'Care team'}:known.get(messageConversation);
  const thread=isGroup?groupOrdered:ordered.filter(m=>m.senderUid===messageConversation||m.recipientUid===messageConversation), reply=thread.find(m=>m.id===messageReply);
@@ -971,7 +972,7 @@ render();
 if(firebaseConfig){
  try{
   const [appApi,authModule,firestore,storageModule]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),photoUploadsEnabled?import('https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js'):Promise.resolve(null)]);
-  const app=appApi.initializeApp(firebaseConfig);authApi=authModule;fs=firestore;auth=authApi.getAuth(app);db=fs.getFirestore(app);if(storageModule){storageApi=storageModule;storage=storageApi.getStorage(app)}try{const module=await import('./notifications.js?v=notification-sources-49');notifications=module.createNotifications({app,auth,fs,publicKey:webPushPublicKey})}catch{console.warn('Notifications are unavailable.')}entries=[];render();
+  const app=appApi.initializeApp(firebaseConfig);authApi=authModule;fs=firestore;auth=authApi.getAuth(app);db=fs.getFirestore(app);if(storageModule){storageApi=storageModule;storage=storageApi.getStorage(app)}try{const module=await import('./notifications.js?v=message-preview-74');notifications=module.createNotifications({app,auth,fs,publicKey:webPushPublicKey})}catch{console.warn('Notifications are unavailable.')}entries=[];render();
   authApi.onAuthStateChanged(auth,u=>{
    const epoch=++authEpoch;notifications?.clear();careToolsReset();
    if(profilePhotoUrl)URL.revokeObjectURL(profilePhotoUrl);profilePhotoUrl=null;

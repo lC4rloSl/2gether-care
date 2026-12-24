@@ -64,3 +64,71 @@ test('blood pressure, converted units and daily counts remain truthful', async (
  await expect(chart.locator('[data-chart-tooltip]')).toContainText('1 recorded entry');
  await expect(chart.locator('[data-chart-tooltip]')).not.toContainText(/12:00/);
 });
+
+test('combined positions stay distinct in blood pressure and pulse reports', async ({page}) => {
+ await page.goto('/tools/mobile-preview/fixture.html?report=blood-pressure');
+ await page.getByLabel('Reading position').selectOption('all');
+ await expect(page.locator('.report-detail-current')).toContainText('All positions');
+ const chart=page.locator('[data-report-chart]').first();
+ await expect(chart.locator('.report-legend')).toContainText('Lying');
+ await expect(chart.locator('.report-legend')).toContainText('Sitting');
+ await expect(chart.locator('.report-legend')).toContainText('Standing');
+ await chart.locator('[data-chart-svg]').focus();await page.keyboard.press('End');
+ await expect(chart.locator('[data-chart-tooltip]')).toContainText('122/78 mmHg · lying');
+ await expect(chart.locator('[data-chart-tooltip]')).toContainText('118/76 mmHg · sitting');
+ await expect(chart.locator('[data-chart-tooltip]')).toContainText('115/72 mmHg · standing');
+ await page.keyboard.press('Home');
+ await expect(chart.locator('[data-chart-tooltip]')).not.toContainText('113/70');
+ await expect(page.locator('.report-table')).toContainText('Declined');
+ await page.getByLabel('Reading position').selectOption('sitting');
+ await expect(page.locator('.report-detail-current .report-card-value')).toContainText('118/76');
+ await page.goto('/tools/mobile-preview/fixture.html?report=pulse');
+ await page.getByLabel('Reading position').selectOption('all');
+ const pulse=page.locator('[data-report-chart]').first();await pulse.locator('[data-chart-svg]').focus();await page.keyboard.press('End');
+ await expect(pulse.locator('[data-chart-tooltip]')).toContainText('Lying: 72 bpm');
+ await expect(pulse.locator('[data-chart-tooltip]')).toContainText('Sitting: 74 bpm');
+ await expect(pulse.locator('[data-chart-tooltip]')).toContainText('Standing: 78 bpm');
+ await page.keyboard.press('Home');await expect(pulse.locator('[data-chart-tooltip]')).not.toContainText('79 bpm');
+ await expect(page.locator('.report-table')).toContainText('Declined');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+test('tapping outside dismisses the reading and dragging can select again', async ({page}) => {
+ await page.goto('/tools/mobile-preview/fixture.html?report=pulse');
+ const chart=page.locator('[data-report-chart]').first(),svg=chart.locator('[data-chart-svg]'),tooltip=chart.locator('[data-chart-tooltip]'),cursor=chart.locator('[data-chart-cursor]');
+ await svg.scrollIntoViewIfNeeded();
+ const box=await svg.boundingBox();
+ await page.touchscreen.tap(box.x+box.width*.75,box.y+box.height*.5);
+ await expect(tooltip).toBeVisible();expect(await cursor.evaluate(node=>node.style.display)).toBe('');
+ await page.getByRole('heading',{name:'Pulse trend'}).click();
+ await expect(tooltip).toBeHidden();expect(await cursor.evaluate(node=>node.style.display)).toBe('none');
+ await expect(svg).toHaveAttribute('aria-valuetext','No reading selected');
+ await svg.focus();await page.keyboard.press('Home');await expect(tooltip).toBeVisible();
+ await page.keyboard.press('Escape');await expect(tooltip).toBeHidden();expect(await cursor.evaluate(node=>node.style.display)).toBe('none');
+ await page.touchscreen.tap(box.x+box.width*.75,box.y+box.height*.5);
+ await expect(tooltip).toBeVisible();
+});
+
+test('phone print fallback preserves report filters without care data in its link', async ({page}) => {
+ await page.addInitScript(()=>{window.print=()=>{};Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedReportLink=text}},configurable:true})});
+ await page.goto('/tools/mobile-preview/fixture.html?report=blood-pressure');
+ await page.getByRole('button',{name:'7 days',exact:true}).click();
+ await page.getByLabel('Reading position').selectOption('all');
+ await page.getByLabel('More report options').click();
+ await page.getByRole('button',{name:'Print or save as PDF'}).click();
+ const fallback=page.locator('[data-report-print-fallback]');await expect(fallback).toBeVisible();
+ const link=await page.locator('#report-print-link').inputValue(),url=new URL(link);
+ expect(url.pathname).toBe('/care-tools.html');expect(url.searchParams.get('report')).toBe('blood-pressure');expect(url.searchParams.get('days')).toBe('7');expect(url.searchParams.get('position')).toBe('all');
+ expect(link).not.toContain('122');expect(link).not.toContain('Sample');
+ await page.getByRole('button',{name:'Copy link'}).click();await expect(fallback).toContainText('Link copied');expect(await page.evaluate(()=>window.copiedReportLink)).toBe(link);
+ await page.getByRole('button',{name:'Close',exact:true}).click();await expect(fallback).toBeHidden();
+});
+
+test('normal print event does not show fallback and saved filters are restored', async ({page}) => {
+ await page.addInitScript(()=>{window.print=()=>{window.dispatchEvent(new Event('beforeprint'))}});
+ await page.goto('/tools/mobile-preview/fixture.html?report=pulse&days=7&position=sitting');
+ await expect(page.getByRole('button',{name:'7 days',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.getByLabel('Reading position')).toHaveValue('sitting');
+ await page.getByLabel('More report options').click();await page.getByRole('button',{name:'Print or save as PDF'}).click();
+ await page.waitForTimeout(2000);await expect(page.locator('[data-report-print-fallback]')).toBeHidden();
+ await page.getByRole('button',{name:'Having trouble printing?'}).click();await expect(page.locator('[data-report-print-fallback]')).toBeVisible();
+});
