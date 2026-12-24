@@ -586,3 +586,14 @@ html[data-theme="christmas"] .hero::after{border-radius:18%}
 .report-chart-plot{position:relative;min-width:0}.report-chart svg[data-chart-svg]{touch-action:pan-y;user-select:none;cursor:crosshair}.report-chart svg[data-chart-svg]:focus-visible{outline:3px solid #5698de;outline-offset:3px;border-radius:6px}.report-chart svg text{font-size:22px}.report-chart-tooltip{position:absolute;z-index:2;top:0;max-width:min(250px,90%);padding:8px 10px;border:1px solid #d5e0ef;border-radius:10px;background:#f1f6ff;color:#253d5a;font-size:12px;box-shadow:0 3px 10px #20354b1a;pointer-events:none}.report-chart-tooltip strong,.report-chart-tooltip span{display:block;line-height:1.4;overflow-wrap:anywhere}.report-chart-tooltip[hidden]{display:none}@media print{.report-chart-tooltip,[data-chart-cursor]{display:none!important}}
 
 .report-print-help{margin:0 0 16px}.report-print-help p{margin:8px 0}.report-print-help input{display:block;width:100%;min-width:0;margin:6px 0 10px;padding:10px;border:1px solid #d5e0ec;border-radius:8px;background:#fff;color:#324d69}.report-print-help-actions{display:flex;gap:8px;flex-wrap:wrap}.report-print-help-actions a{text-decoration:none}@media print{.report-print-help{display:none!important}}
+
+/* Phone-first nutrition and medication page controls. */
+.care-page-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}.care-page-primary{align-items:center}.care-page-primary .button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.care-page-primary .line-icon{width:17px;height:17px;flex:none}.care-page-more summary:focus-visible{outline:3px solid #5698de;outline-offset:2px}
+@media screen and (max-width:700px){
+ .care-page-heading{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:14px 10px;align-items:start;margin-bottom:20px}
+ .care-page-title{grid-column:1;grid-row:1;min-width:0}.care-page-title h1{margin-top:6px}.care-page-title p{line-height:1.4}
+ .care-page-actions{display:contents}.care-page-more{grid-column:2;grid-row:1;justify-self:end;align-self:start;z-index:4}.care-page-more summary{width:46px;height:46px}
+ .care-page-primary{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;width:100%}.care-page-primary .button{width:100%;min-height:48px;padding:10px 8px;white-space:normal;line-height:1.25;text-align:center}
+ #content:has(.care-page-heading) .care-entry .entry-actions button,#content:has(.care-page-heading) .care-entry .entry-more summary{min-height:42px}
+ #content:has(.care-page-heading) .panel{padding:18px}
+}
