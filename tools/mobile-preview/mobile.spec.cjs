@@ -132,3 +132,49 @@ test('normal print event does not show fallback and saved filters are restored',
  await page.waitForTimeout(2000);await expect(page.locator('[data-report-print-fallback]')).toBeHidden();
  await page.getByRole('button',{name:'Having trouble printing?'}).click();await expect(page.locator('[data-report-print-fallback]')).toBeVisible();
 });
+
+test('nutrition and medication phone headings put options at top right', async ({page}) => {
+ for(const kind of ['nutrition','medications']){
+  await page.goto('/tools/mobile-preview/care-pages.html?kind='+kind);
+  const title=page.getByRole('heading',{name:kind==='nutrition'?'Nutrition':'Medications',exact:true});
+  const more=page.getByLabel(kind==='nutrition'?'More nutrition options':'More medication options');
+  const log=page.getByRole('button',{name:kind==='nutrition'?'Log nutrition':'Log medication given'});
+  await expect(title).toBeVisible();await expect(more).toBeVisible();await expect(log).toBeVisible();await expect(page.getByRole('button',{name:'Record refusal'})).toBeVisible();
+  const headingBox=await page.locator('.care-page-heading').boundingBox(),moreBox=await more.boundingBox(),titleBox=await title.boundingBox(),logBox=await log.boundingBox();
+  expect(moreBox.x+moreBox.width).toBeGreaterThan(headingBox.x+headingBox.width-3);expect(moreBox.y).toBeLessThan(logBox.y);expect(moreBox.x).toBeGreaterThan(titleBox.x);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await more.click();const add=page.getByRole('button',{name:kind==='nutrition'?'Add nutrition template':'Add medication'});await expect(add).toBeVisible();await add.click();await expect(page.locator('#chosen')).toHaveText(kind==='nutrition'?'nutrition-template':'medication');await expect(add).toBeHidden();
+  await more.click();await page.getByRole('heading',{name:kind==='nutrition'?'Nutrition':'Medications',exact:true}).click();await expect(add).toBeHidden();
+  await more.focus();await page.keyboard.press('Enter');await expect(add).toBeVisible();await page.keyboard.press('Escape');await expect(add).toBeHidden();await expect(more).toBeFocused();
+  fs.mkdirSync(output,{recursive:true});await page.screenshot({path:path.join(output,kind+'-phone.png')});
+ }
+});
+
+test('care page headings fit small phones and respect permissions', async ({page}) => {
+ await page.setViewportSize({width:320,height:700});await page.goto('/tools/mobile-preview/care-pages.html?kind=medications');
+ await expect(page.getByRole('button',{name:'Log medication given'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ await page.goto('/tools/mobile-preview/care-pages.html?kind=medications&access=no-manage');await expect(page.getByRole('button',{name:'Log medication given'})).toBeVisible();await expect(page.getByLabel('More medication options')).toHaveCount(0);
+ await page.goto('/tools/mobile-preview/care-pages.html?kind=nutrition&access=none');await expect(page.getByRole('button',{name:'Log nutrition'})).toHaveCount(0);await expect(page.getByLabel('More nutrition options')).toHaveCount(0);
+ await page.setViewportSize({width:1024,height:768});await page.goto('/tools/mobile-preview/care-pages.html?kind=nutrition');await expect(page.getByRole('button',{name:'Log nutrition'})).toBeVisible();await page.getByLabel('More nutrition options').click();await expect(page.getByRole('button',{name:'Add nutrition template'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+
+test('blood pressure graph displays 25 mmHg axis intervals', async ({page}) => {
+ await page.goto('/tools/mobile-preview/fixture.html?report=blood-pressure');
+ const chart=page.locator('[data-report-chart]').first();
+ for(const position of ['lying','all']){
+  await page.getByLabel('Reading position').selectOption(position);
+  const ticks=(await chart.locator('svg > g > text').allTextContents()).map(Number);
+  expect(ticks.length).toBeGreaterThan(1);for(let i=1;i<ticks.length;i++)expect(ticks[i]-ticks[i-1]).toBe(25);
+  await chart.locator('[data-chart-svg]').focus();await page.keyboard.press('End');await expect(chart.locator('[data-chart-tooltip]')).toContainText('122/78 mmHg · lying');
+ }
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+test('phone shows every 25 mmHg label over a zero to 200 range', async ({page}) => {
+ await page.goto('/tools/mobile-preview/fixture.html?report=blood-pressure&days=7&axis=wide');
+ const chart=page.locator('[data-report-chart]').first(),labels=chart.locator('svg > g > text');
+ expect((await labels.allTextContents()).map(Number)).toEqual([0,25,50,75,100,125,150,175,200]);
+ for(let i=0;i<9;i++)await expect(labels.nth(i)).toBeVisible();
+ await chart.scrollIntoViewIfNeeded();fs.mkdirSync(output,{recursive:true});await page.screenshot({path:path.join(output,'bp-axis-wide-phone.png')});
+});
