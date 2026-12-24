@@ -21,10 +21,10 @@ function chartPeriod(days,now,dates){
  else {const count=5;for(let i=0;i<count;i++){const d=new Date(start.getTime()+(end.getTime()-start.getTime())*i/(count-1));if(i===count-1)d.setTime(d.getTime()-1);ticks.push({date:d,label:dayLabel(d)})}}
  return {x,ticks};
 }
-function chartScale(values,counts=false){
+function chartScale(values,counts=false,fixedStep=null){
  const lo=counts?0:Math.min(...values),hi=Math.max(...values),span=hi-lo;
  const raw=counts?Math.max(1,Math.ceil(hi/4)):Math.max(span*1.25/4,Math.abs(hi)*.025,.1);
- const pow=10**Math.floor(Math.log10(raw)),step=counts?Math.ceil(raw):[1,2,5,10].map(n=>n*pow).find(n=>n>=raw);
+ const pow=10**Math.floor(Math.log10(raw)),step=counts?Math.ceil(raw):fixedStep?Math.max(fixedStep,Math.ceil(span/2000)*fixedStep):[1,2,5,10].map(n=>n*pow).find(n=>n>=raw);
  const min=counts?0:Math.max(0,Math.floor((lo-(span||step)*.1)/step)*step),max=Math.max(min+step,Math.ceil((hi+(counts?0:(span||step)*.1))/step)*step);
  const ticks=[];for(let value=min;value<=max+step/100;value+=step)ticks.push(Number(value.toFixed(6)));
  return {ticks,y:value=>CHART_BOTTOM-(value-min)/(max-min)*(CHART_BOTTOM-CHART_TOP)};
@@ -82,7 +82,7 @@ function bpRangeChart(rows,position,days,now){
  const selected=position==='all'?positions:[position];
  const items=rows.flatMap(entry=>selected.map(pos=>({date:when(entry),entry,pos,sys:numeric(entry[pos+'Sys']),dia:numeric(entry[pos+'Dia']),declined:entry[pos+'Declined']===true}))).filter(item=>!item.declined&&item.sys!==null&&item.dia!==null);
  if(!items.length)return '<section class="report-chart"><h3>Blood pressure trend</h3><p class="report-empty">No readings recorded for this selection.</p></section>';
- const period=chartPeriod(days,now,items.map(i=>i.date)),scale=chartScale(items.flatMap(i=>[i.sys,i.dia]));
+ const period=chartPeriod(days,now,items.map(i=>i.date)),scale=chartScale(items.flatMap(i=>[i.sys,i.dia]),false,25);
  const marks=items.map(i=>{const x=period.x(i.date)+(position==='all'?(positions.indexOf(i.pos)-1)*7:0),color=position==='all'?positionColors[i.pos]:'#ad3068';return `<g><line x1="${x}" x2="${x}" y1="${scale.y(i.sys)}" y2="${scale.y(i.dia)}" stroke="${color}" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/><circle cx="${x}" cy="${scale.y(i.sys)}" r="4" fill="${color}" stroke="${color}" stroke-width="2"/><circle cx="${x}" cy="${scale.y(i.dia)}" r="4" fill="white" stroke="${color}" stroke-width="2"/></g>`}).join('');
  const points=items.map(i=>({date:i.date,description:`${i.sys}/${i.dia} mmHg · ${i.pos}${i.entry.recordedBy?' · '+i.entry.recordedBy:''}`}));
  const legend=position==='all'?positions.map(pos=>`<span><i style="background:${positionColors[pos]}"></i>${pos[0].toUpperCase()+pos.slice(1)}</span>`).join(''):'<span><i style="background:#ad3068"></i>Systolic (filled)</span><span><i style="background:#fff;border:2px solid #ad3068"></i>Diastolic (outlined)</span>';

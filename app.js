@@ -1,6 +1,6 @@
 import { carePageHeading, bindCarePageMenus } from './care-page-headings.js?v=care-phone-75';
 import { playSantaFlight, stopSantaFlight, startSantaOnOpening } from './santa.js?v=santa-63';
-import { reportView, attachReportCharts, printReport, showReportPrintHelp, copyReportPrintLink } from './reports.js?v=report-print-73';
+import { reportView, attachReportCharts, printReport, showReportPrintHelp, copyReportPrintLink } from './reports.js?v=bp-axis-77';
 import { firebaseConfig, photoUploadsEnabled, webPushPublicKey } from './firebase-config.js?v=push-key-1';
 
 // Prevent accidental page pinch zoom on touch devices. The profile crop uses its own drag and slider controls.
